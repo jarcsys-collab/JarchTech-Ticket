@@ -41,6 +41,7 @@ Use the URL printed in your terminal. Stop the server with Ctrl+C.
 - Guided next actions: a **Needs your action** home (Admins see separate queues for administrative reviews and their own assigned work), and on every request a next-step panel (the action, who takes it, why, and one primary button), a short progress tracker, the current working section, and the supporting sections one click away. See [Guided next actions](#guided-next-actions).
 - Projects list opens a Gantt chart with task dates, owner, requirement, task criteria, and completion.
 - Linked scope changes remain inside each ticket and retain assessment, agreement, approval, testing, acceptance, release, and closure.
+- Light and dark appearance: **Settings > Appearance** offers Light (the default), Dark, or Match device. The choice applies at once and is kept in that browser only (not on the account or the server). The local demo has a Settings button with the same choice.
 - Browser-local persistence, sample data, syntax checks, date tests, static server tests, backend foundation tests, and a GitHub Actions check.
 
 The header's **Demo role** selector replaces the old three-button preview strip. It is a preview aid, not sign-in or access control. Requestor demo identity: Adriane Venzon. Developer demo identity: Miguel Santos. Admin demo identity: Alex Admin (used when the Admin assigns work to themselves).
@@ -462,6 +463,8 @@ Browser scripts are classic scripts that share top-level names, so `index.html` 
 | `public/projects.js` | Dated project creation, task forms, Gantt views, project detail edits |
 | `public/timeline-core.js` | Validated UTC calendar dates and inclusive timeline calculations |
 | `public/style.css`, `public/projects.css` | Base JARC styling and project/Gantt layouts |
+| `public/theme.js`, `public/dark.css` | Light, Dark, or Match device appearance (chosen in Settings, kept in this browser) and the dark colours |
+| `public/demo-settings.js` | Browser-only demo only: a Settings button with the Appearance choice (signed-in Settings is in `auth-client.js`) |
 | `server.cjs` | Server entry point: loads settings (and an optional local `.env`), starts the server, and shuts down cleanly |
 | `server/app.cjs` | Static file serving for the prototype, plus `/healthz` and `/readyz`; no ticket API yet |
 | `server/config.cjs` | Environment variable validation and `.env` loading that never overrides existing settings |
@@ -473,7 +476,7 @@ Browser scripts are classic scripts that share top-level names, so `index.html` 
 | `server/auth/oidc.cjs` | Microsoft Entra OpenID Connect (code flow with PKCE, state, nonce, and ID token signature checks) via `openid-client` |
 | `server/auth/store.cjs` | Admission rules, invitations, role changes, server-side sessions, and the audit log |
 | `server/auth/pages.cjs`, `server/auth/tokens.cjs` | Sign-in, access-denied, signed-out, and error pages; random tokens and the encrypted sign-in flow cookie |
-| `public/auth-client.js` | Signed-in mode only: header name and role, Sign out, the Admin Users screen, and the inspection controls and banner |
+| `public/auth-client.js` | Signed-in mode only: header name and role, Settings (appearance and email), Sign out, the Admin Users screen, and the inspection controls and banner |
 | `public/completion.js` | Ticket details: requirements agreement (versions, confirmations), completion evidence, the two completion confirmations, corrections, and the closure gate |
 | `public/inspection.js` | Beta inspection mode (sent only when `INSPECTION_MODE=enabled`): preview view, isolated sample-data storage, exit, and reset |
 | `public/workflow-core.js` | Ticket, project, and linked-change workflow rules (view and status checks), shared by the browser and the server |

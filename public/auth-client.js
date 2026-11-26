@@ -149,20 +149,28 @@
     $('#reset-sample').onclick = () => { if (confirm('Reset all inspection sample data in this browser? Your normal records are not affected.')) inspection.reset(); };
   }
 
+  // Appearance (theme.js) is kept in this browser and applies at once, so it needs no Save and works even when the
+  // email preferences cannot load.
+  const appearanceSection = () => window.JarcTheme ? window.JarcTheme.section() : '';
+  const bindAppearance = () => { if (window.JarcTheme) window.JarcTheme.bind(); };
+
   // Your own settings. Email asking you to act is on unless you turn it off; reminder email is opt-in. Neither is sent
   // unless the server has email delivery enabled.
   async function openSettings() {
-    open('<div class="tagline">SETTINGS</div><h2>Your settings</h2><p>Loading…</p>');
+    open(`<div class="tagline">SETTINGS</div><h2>Your settings</h2>${appearanceSection()}<p>Loading…</p>`);
+    bindAppearance();
     let prefs;
     try { prefs = await api('GET', '/api/v1/me/preferences'); }
-    catch (err) { return open(`<div class="tagline">SETTINGS</div><h2>Your settings</h2><div class="banner">${esc(message(err))}</div>`); }
+    catch (err) { open(`<div class="tagline">SETTINGS</div><h2>Your settings</h2>${appearanceSection()}<div class="banner">${esc(message(err))}</div>`); return bindAppearance(); }
     const on = prefs.emailDelivery !== 'disabled';
     open(`<div class="tagline">SETTINGS</div><h2>Your settings</h2><p>Signed in as ${esc(me.displayName)} (${esc(me.email)}) · ${esc(me.role)}. Your role is set by an Admin.</p>
+      ${appearanceSection()}
       <h3>Reminders</h3><p>Due-date reminders, overdue alerts, pending approvals, and escalations always appear in the app (the bell). Dates use ${esc((me.deadlines || {}).timezone || 'Asia/Manila')} time.</p>
       <h3>Email</h3><form id="prefs-form"><label class="task"><input type="checkbox" name="emailActions" ${prefs.emailActions ? 'checked' : ''} ${on ? '' : 'disabled'}>Email me when a request needs my action or is closed (assignment, meetings, agreements, completed work, corrections, closure)</label>
       <label class="task"><input type="checkbox" name="emailReminders" ${prefs.emailReminders ? 'checked' : ''} ${on ? '' : 'disabled'}>Also email me reminders and escalations</label>
       <p class="read-only">${prefs.emailDelivery === 'enabled' ? 'Email delivery is on for this workspace. Emails link to the request; you act in the app, and replies do not become comments.' : prefs.emailDelivery === 'test-only' ? '<b>Being tested:</b> email only reaches a few test accounts for now. Your choices are saved for when it opens to everyone.' : '<b>Not available:</b> email delivery is not set up for this workspace, so no emails are sent. Notifications appear in the app only.'}</p>
       ${on ? '<div class="actions"><button class="primary">Save settings</button></div>' : ''}</form>`);
+    bindAppearance();
     $('#prefs-form').onsubmit = async e => {
       e.preventDefault();
       try { await api('PATCH', '/api/v1/me/preferences', { emailActions: e.target.elements.emailActions.checked, emailReminders: e.target.elements.emailReminders.checked }); toast('Settings saved'); close(); }
