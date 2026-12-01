@@ -1,0 +1,220 @@
+/* Dark appearance. theme.js sets <html data-theme="dark"> when the person chooses Dark (or Match device on a dark
+   system) in Settings. The dark rules only override colours from style.css, projects.css, features.css, and the
+   styles auth-client.js adds; layout is unchanged. Loaded last so the light rules stay the defaults. The Appearance
+   choice's own styles are at the end. */
+html[data-theme=dark]{
+  color-scheme:dark;
+  --d-bg:#0f191c;--d-surface:#162428;--d-raised:#1d2f34;--d-input:#111e22;--d-line:#2a3e44;--d-line-soft:#223439;
+  --d-text:#dce8ea;--d-strong:#f0f6f7;--d-body:#b7c8cc;--d-muted:#8ea3a8;--d-faint:#73898e;
+  --d-accent:#3fcdd3;--d-hover:#1d383d;--d-teal-soft:#123c40;--d-teal-line:#24676b;
+  --d-amber-bg:#33290f;--d-amber-line:#6b5420;--d-amber-text:#f0c868;
+  --d-red-bg:#371d1b;--d-red-line:#7a3a34;--d-red-text:#ff9d92;
+  --muted:var(--d-muted);
+  color:var(--d-text);background:var(--d-bg)
+}
+html[data-theme=dark] body{background:var(--d-bg)}
+
+/* Sidebar and header */
+html[data-theme=dark] aside{background:linear-gradient(155deg,#0a5f64,#06464b)}
+html[data-theme=dark] nav button.active{background:#ffffff1f;color:#fff}
+html[data-theme=dark] header{border-bottom-color:var(--d-line)}
+html[data-theme=dark] .breadcrumb{color:var(--d-muted)}
+html[data-theme=dark] .breadcrumb span{color:var(--d-faint)}
+html[data-theme=dark] .breadcrumb b,html[data-theme=dark] .tagline{color:var(--d-accent)}
+html[data-theme=dark] .save,html[data-theme=dark] .signed-in-as{color:var(--d-muted)}
+html[data-theme=dark] .avatar{background:var(--d-teal-soft);color:#8fe6ea}
+html[data-theme=dark] .icon-button{color:var(--d-text)}
+html[data-theme=dark] .demo-role-label,html[data-theme=dark] .workspace-switch{color:var(--d-muted)}
+
+/* Text */
+html[data-theme=dark] p{color:var(--d-body)}
+html[data-theme=dark] .eyebrow{color:var(--d-muted)}
+html[data-theme=dark] .read-only,html[data-theme=dark] .requested,html[data-theme=dark] .ticket-id,html[data-theme=dark] .record-count,
+html[data-theme=dark] .list-status,html[data-theme=dark] .pager,html[data-theme=dark] .board-note,html[data-theme=dark] footer,
+html[data-theme=dark] .empty{color:var(--d-muted)}
+html[data-theme=dark] label{color:#a9bcc0}
+html[data-theme=dark] .danger{color:var(--d-red-text)}
+html[data-theme=dark] .req,html[data-theme=dark] .field-error{color:var(--d-red-text)}
+
+/* Buttons and form fields */
+html[data-theme=dark] .secondary{background:var(--d-raised);border-color:var(--d-line);color:var(--d-text)}
+html[data-theme=dark] .secondary:hover{background:var(--d-hover)}
+html[data-theme=dark] .primary{box-shadow:none}
+html[data-theme=dark] input,html[data-theme=dark] select,html[data-theme=dark] textarea{background:var(--d-input);border-color:var(--d-line);color:var(--d-text)}
+html[data-theme=dark] input::placeholder,html[data-theme=dark] textarea::placeholder{color:var(--d-faint)}
+html[data-theme=dark] input[readonly]{color:var(--d-body)}
+html[data-theme=dark] .search,html[data-theme=dark] .toolbar select,html[data-theme=dark] .demo-role-label select,
+html[data-theme=dark] .workspace-switch select,html[data-theme=dark] .uploader input[type=file]{background:var(--d-input);border-color:var(--d-line);color:var(--d-text)}
+html[data-theme=dark] .link-button,html[data-theme=dark] .ns-also .link-button{color:var(--d-accent)}
+html[data-theme=dark] .combo-toggle{color:var(--d-muted)}
+html[data-theme=dark] .combo-list{background:var(--d-raised);border-color:var(--d-line);box-shadow:0 10px 28px #0008}
+html[data-theme=dark] .combo-list li{color:var(--d-text)}
+html[data-theme=dark] .combo-list li:hover,html[data-theme=dark] .combo-list li.active{background:var(--d-hover)}
+html[data-theme=dark] .combo-list li.active{outline-color:var(--d-teal-line)}
+html[data-theme=dark] .combo-list li.chosen{color:var(--d-accent)}
+html[data-theme=dark] .combo-list li.combo-empty{color:var(--d-muted)}
+html[data-theme=dark] [aria-invalid=true]{border-color:#e0786e;outline-color:#e0786e}
+
+/* Panels, boards, and tables */
+html[data-theme=dark] .rolebar{background:var(--d-surface);border-color:var(--d-line)}
+html[data-theme=dark] .role-label,html[data-theme=dark] .demo-label{color:var(--d-muted)}
+html[data-theme=dark] .segments{background:var(--d-input)}
+html[data-theme=dark] .segments button{color:var(--d-muted)}
+html[data-theme=dark] .segments button.active{background:var(--d-raised);color:var(--d-accent);box-shadow:none}
+html[data-theme=dark] .stat{background:var(--d-surface);border-color:var(--d-line)}
+html[data-theme=dark] .stat .label,html[data-theme=dark] .stat small{color:var(--d-muted)}
+html[data-theme=dark] .stat-icon{background:var(--d-teal-soft);color:var(--d-accent)}
+html[data-theme=dark] .board{background:var(--d-surface)}
+html[data-theme=dark] .tabs{border-bottom-color:var(--d-line)}
+html[data-theme=dark] .tabs button{color:var(--d-muted)}
+html[data-theme=dark] .tabs button.active{color:var(--d-accent)}
+html[data-theme=dark] .group-title{color:var(--d-accent)}
+html[data-theme=dark] th{color:var(--d-muted)}
+html[data-theme=dark] td{background:var(--d-raised);border-top-color:var(--d-line-soft);border-bottom-color:var(--d-line-soft)}
+html[data-theme=dark] tr[data-id]:hover td,html[data-theme=dark] tr[data-id]:focus-visible td{background:var(--d-hover)}
+html[data-theme=dark] .mini-avatar{background:#1f3a4a;color:#9cc3da}
+html[data-theme=dark] .progress{color:var(--d-muted)}
+html[data-theme=dark] .track{background:var(--d-line)}
+html[data-theme=dark] .kanban-col{background:var(--d-surface)}
+html[data-theme=dark] .kanban-col h3{color:var(--d-muted)}
+html[data-theme=dark] .ticket-card{background:var(--d-raised);border-color:var(--d-line)}
+html[data-theme=dark] .ticket-card small{color:var(--d-muted)}
+
+/* Status pills */
+html[data-theme=dark] .teal{background:#123f3c;color:#6fe0d4}
+html[data-theme=dark] .blue{background:#1c2b47;color:#9dbaf0}
+html[data-theme=dark] .purple{background:#2c2242;color:#c3a6ee}
+html[data-theme=dark] .amber{background:var(--d-amber-bg);color:var(--d-amber-text)}
+html[data-theme=dark] .red{background:var(--d-red-bg);color:var(--d-red-text)}
+html[data-theme=dark] .gray{background:#26363a;color:#a9babe}
+
+/* Dialogs, detail, and activity */
+html[data-theme=dark] .overlay{background:#03090bb3}
+html[data-theme=dark] .drawer{background:var(--d-surface);box-shadow:-10px 0 50px #0009}
+html[data-theme=dark] .close{color:var(--d-muted)}
+html[data-theme=dark] .detail-meta{background:var(--d-raised)}
+html[data-theme=dark] .detail-meta small{color:var(--d-muted)}
+html[data-theme=dark] .timeline{border-left-color:var(--d-line)}
+html[data-theme=dark] .event{color:var(--d-body)}
+html[data-theme=dark] .event:before{border-color:var(--d-surface)}
+html[data-theme=dark] .event small{color:var(--d-muted)}
+html[data-theme=dark] .task{border-bottom-color:var(--d-line-soft)}
+html[data-theme=dark] .notice{border-bottom-color:var(--d-line)}
+html[data-theme=dark] .notice small{color:var(--d-muted)}
+html[data-theme=dark] .banner{background:var(--d-teal-soft);color:#a6e3e3}
+html[data-theme=dark] #toast{background:#0b3a3e;box-shadow:0 7px 20px #0008}
+
+/* Notifications and attachments */
+html[data-theme=dark] .notification{border-bottom-color:var(--d-line)}
+html[data-theme=dark] .notification-open{color:var(--d-body)}
+html[data-theme=dark] .notification-open b{color:var(--d-strong)}
+html[data-theme=dark] .notification-open small{color:var(--d-muted)}
+html[data-theme=dark] .notification-open:hover,html[data-theme=dark] .notification-open:focus-visible{background:var(--d-hover)}
+html[data-theme=dark] .notification.unread .notification-open{background:var(--d-teal-soft)}
+html[data-theme=dark] .activity-feed{color:var(--d-body)}
+html[data-theme=dark] .activity-feed summary{color:var(--d-text)}
+html[data-theme=dark] .upload{background:var(--d-raised);border-color:var(--d-line)}
+html[data-theme=dark] .upload-name{color:var(--d-strong)}
+html[data-theme=dark] .upload small{color:var(--d-muted)}
+html[data-theme=dark] .upload small.ok{color:#6fe0d4}
+html[data-theme=dark] .upload small.error{color:var(--d-red-text)}
+html[data-theme=dark] .upload.error{background:var(--d-red-bg);border-color:var(--d-red-line)}
+html[data-theme=dark] .file-links a,html[data-theme=dark] .evidence-list a{color:var(--d-accent)}
+html[data-theme=dark] .file-links small,html[data-theme=dark] .evidence-list small{color:var(--d-muted)}
+
+/* Deadlines and the attention summary */
+html[data-theme=dark] .attention-item{background:var(--d-surface);border-color:var(--d-line);color:var(--d-body)}
+html[data-theme=dark] .attention-item strong{color:var(--d-strong)}
+html[data-theme=dark] .attention-item.overdue{background:var(--d-red-bg);border-color:var(--d-red-line)}
+html[data-theme=dark] .attention-item.overdue strong{color:var(--d-red-text)}
+html[data-theme=dark] .attention-item.due-soon{background:var(--d-amber-bg);border-color:var(--d-amber-line)}
+html[data-theme=dark] .attention-item.due-soon strong{color:var(--d-amber-text)}
+html[data-theme=dark] .deadline.overdue{background:var(--d-red-bg);color:var(--d-red-text)}
+html[data-theme=dark] .deadline.due-soon{background:var(--d-amber-bg);color:var(--d-amber-text)}
+
+/* Admin overview, agreements, confirmations, and evidence */
+html[data-theme=dark] .overview{background:var(--d-surface);border-color:var(--d-line)}
+html[data-theme=dark] .overview-head h2{color:var(--d-strong)}
+html[data-theme=dark] .overview-table td small{color:var(--d-muted)}
+html[data-theme=dark] .overview-table tr.ready td:first-child b{color:var(--d-accent)}
+html[data-theme=dark] .overview-table tr.overdue-row td:first-child b{color:var(--d-red-text)}
+html[data-theme=dark] .overview-count{background:var(--d-teal-soft);border-color:var(--d-teal-line);color:#9fecef}
+html[data-theme=dark] .overview-count.zero{background:var(--d-input);border-color:var(--d-line);color:var(--d-faint)}
+html[data-theme=dark] .conf{color:var(--d-faint)}
+html[data-theme=dark] .conf.yes,html[data-theme=dark] .confirmed{color:#6fe0d4}
+html[data-theme=dark] .pending{color:var(--d-amber-text)}
+html[data-theme=dark] .workflow-panel h4{color:#9cc6cb}
+html[data-theme=dark] .agreement{border-color:var(--d-line)}
+html[data-theme=dark] .agreement.locked{border-color:var(--d-teal-line);background:#13302f}
+html[data-theme=dark] .agreement-head small{color:var(--d-muted)}
+html[data-theme=dark] .agreement-versions summary,html[data-theme=dark] .corrections summary{color:var(--d-text)}
+html[data-theme=dark] .confirmations li{border-bottom-color:var(--d-line-soft)}
+html[data-theme=dark] .confirmations li>span:first-child{color:var(--d-body)}
+html[data-theme=dark] .confirmations small{color:var(--d-muted)}
+html[data-theme=dark] .closure-gate{background:var(--d-raised);color:var(--d-body)}
+html[data-theme=dark] .evidence-list li{border-color:var(--d-line)}
+html[data-theme=dark] .missing-steps{background:var(--d-amber-bg);border-color:var(--d-amber-line);color:var(--d-amber-text)}
+
+/* Home queues, next step, tracker, request layout, and stages */
+html[data-theme=dark] .home{background:var(--d-surface);border-color:var(--d-line)}
+html[data-theme=dark] .home-head h2,html[data-theme=dark] .queue h3,html[data-theme=dark] .qi-step,html[data-theme=dark] .next-step h3,
+html[data-theme=dark] .req-main>section>h3,html[data-theme=dark] details.support>summary,html[data-theme=dark] .chip b{color:var(--d-strong)}
+html[data-theme=dark] .home-summary,html[data-theme=dark] .qi-req,html[data-theme=dark] .queue-empty{color:var(--d-body)}
+html[data-theme=dark] .queue{background:var(--d-raised);border-color:var(--d-line)}
+html[data-theme=dark] .queue h3 .count{background:var(--d-teal-soft);color:#9fecef}
+html[data-theme=dark] .queue-item:hover{background:var(--d-hover);border-color:var(--d-teal-line)}
+html[data-theme=dark] .chip{background:var(--d-raised);color:var(--d-body)}
+html[data-theme=dark] .next-step{background:#13302f;border-color:var(--d-teal-line);border-left-color:var(--teal)}
+html[data-theme=dark] .next-step.waiting,html[data-theme=dark] .next-step.done{background:var(--d-raised);border-color:var(--d-line)}
+html[data-theme=dark] .next-step.waiting{border-left-color:#6f8a8f}
+html[data-theme=dark] .next-step.done{border-left-color:#4fa89c}
+html[data-theme=dark] .ns-eyebrow{color:var(--d-accent)}
+html[data-theme=dark] .next-step.waiting .ns-eyebrow,html[data-theme=dark] .ns-wait,html[data-theme=dark] .tracker-ended,html[data-theme=dark] .form-note{color:var(--d-muted)}
+html[data-theme=dark] .next-step p{color:var(--d-body)}
+html[data-theme=dark] .ns-handoff,html[data-theme=dark] .ns-stale{background:var(--d-amber-bg);border-color:var(--d-amber-line);color:var(--d-amber-text)}
+html[data-theme=dark] .tracker li{background:var(--d-raised);color:var(--d-muted)}
+html[data-theme=dark] .tracker li.done{background:var(--d-teal-soft);color:#9fecef}
+html[data-theme=dark] .tracker li.current{background:var(--d-surface);color:var(--d-strong)}
+html[data-theme=dark] .req-side,html[data-theme=dark] details.support{border-color:var(--d-line)}
+html[data-theme=dark] details.support>summary small{color:var(--d-muted)}
+html[data-theme=dark] details.support[open]>summary{color:var(--d-accent)}
+html[data-theme=dark] .stage{background:var(--d-raised);border-color:var(--d-line)}
+html[data-theme=dark] .stage.is-current{background:#13302f;border-color:var(--d-teal-line)}
+html[data-theme=dark] .stage-num{background:var(--d-teal-soft);color:#9fecef}
+html[data-theme=dark] .stage-state.done{color:#6fe0d4}
+html[data-theme=dark] .stage-state.current{color:var(--d-amber-text)}
+html[data-theme=dark] .stage-state.todo,html[data-theme=dark] .stage-who{color:var(--d-muted)}
+html[data-theme=dark] .error-summary{background:var(--d-red-bg);border-color:#d9685d;color:#ffc9c2}
+html[data-theme=dark] .error-summary a{color:var(--d-red-text)}
+
+/* Projects and the Gantt view */
+html[data-theme=dark] .linked-change{border-color:var(--d-line)}
+html[data-theme=dark] .linked-change:hover{background:var(--d-hover)}
+html[data-theme=dark] .project-summary h3,html[data-theme=dark] .plan-task legend{color:var(--d-accent)}
+html[data-theme=dark] .gantt-summary{background:var(--d-raised);color:var(--d-body)}
+html[data-theme=dark] .gantt{border-color:var(--d-line)}
+html[data-theme=dark] .gantt-head{background:var(--d-raised);color:#9cc6cb}
+html[data-theme=dark] .gantt-axis,html[data-theme=dark] .gantt-lane{border-left-color:var(--d-line)}
+html[data-theme=dark] .gantt-row{border-top-color:var(--d-line)}
+html[data-theme=dark] .gantt-task:hover{background:var(--d-hover)}
+html[data-theme=dark] .gantt-task small,html[data-theme=dark] .unscheduled{color:var(--d-muted)}
+html[data-theme=dark] .gantt-lane{background:repeating-linear-gradient(to right,transparent 0%,transparent calc(20% - 1px),var(--d-line-soft) calc(20% - 1px),var(--d-line-soft) 20%)}
+html[data-theme=dark] .gantt-bar{box-shadow:none}
+html[data-theme=dark] .gantt-bar.done{background:#3a8c82}
+html[data-theme=dark] .plan-task{border-color:var(--d-line)}
+
+/* Signed-in extras: banners, users, archive and delete */
+html[data-theme=dark] .inspection-banner,html[data-theme=dark] body.simulated .beta-banner{background:var(--d-amber-bg);border-color:var(--d-amber-line);color:var(--d-amber-text)}
+html[data-theme=dark] .beta-banner{background:var(--d-teal-soft);border-color:var(--d-teal-line);color:#a6e3e3}
+html[data-theme=dark] .users-table .self{color:var(--d-muted)}
+html[data-theme=dark] .storage-warning{color:var(--d-amber-text)}
+html[data-theme=dark] .deletion-log{background:var(--d-surface);border-color:var(--d-line)}
+html[data-theme=dark] .deletion-items li{border-top-color:var(--d-line)}
+html[data-theme=dark] .deletion-items small{color:var(--d-muted)}
+
+/* Appearance choice in Settings */
+.theme-choices{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px;border:0;padding:0}
+.theme-choices label{display:flex;align-items:center;gap:8px;border:1px solid #dce7e7;border-radius:8px;padding:9px 14px;font-size:12px;font-weight:600;cursor:pointer}
+.theme-choices input{width:auto;margin:0;accent-color:var(--teal)}
+.theme-choices label:has(input:checked){border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+html[data-theme=dark] .theme-choices label{border-color:var(--d-line);color:var(--d-text)}
