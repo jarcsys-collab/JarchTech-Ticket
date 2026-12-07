@@ -43,7 +43,7 @@ function createWorkspace({ db, policy, log = console, now = () => new Date(), re
   const TICKET_PATH = new RegExp(`^${base}\\/tickets\\/(JRC-\\d{1,9})$`);
   const FILE_PATH = new RegExp(`^${base}\\/attachments\\/([0-9a-f]{24})$`);
   const DOWNLOAD_PATH = new RegExp(`^${base}\\/attachments\\/([0-9a-f]{24})\\/download$`);
-  const RETENTION_PATH = new RegExp(`^${base}\\/tickets\\/(JRC-\\d{1,9})\\/(archive|restore|delete|deletion-preview)$`);
+  const RETENTION_PATH = new RegExp(`^${base}\\/tickets\\/(JRC-\\d{1,9})\\/(archive|restore|delete|discard|deletion-preview)$`);
   const stamp = stampIn(settings.timezone);
   const tickets = db.collection(names.tickets);
   const changes = db.collection(names.changes);
@@ -393,7 +393,7 @@ function createWorkspace({ db, policy, log = console, now = () => new Date(), re
   }
 
   const retention = policy.retention ? createRetention({
-    db, workspace: WORKSPACE, tickets, changes, notifications: names.notifications, outbox: policy.retention.outbox, files, canManage: policy.retention.canManage, recordEvent, log, now,
+    db, workspace: WORKSPACE, tickets, changes, notifications: names.notifications, outbox: policy.retention.outbox, files, canManage: policy.retention.canManage, owns: policy.retention.owns, recordEvent, log, now,
     helpers: { visibleTicket, settle, replaceIfCurrent, conflict, clone, entry, toClient, stamp, faults }
   }) : null;
 
@@ -433,7 +433,7 @@ function createWorkspace({ db, policy, log = console, now = () => new Date(), re
       const action = ACTION_PATH.exec(pathname), changeCreate = CHANGE_CREATE_PATH.exec(pathname);
       if (at('/tickets')) result = await createTicket(user, body);
       else if (changeCreate) result = await createChange(user, changeCreate[1], body);
-      else if (retentionMatch && retentionMatch[2] !== 'deletion-preview') result = await retention[{ archive: 'archive', restore: 'restore', delete: 'remove' }[retentionMatch[2]]](user, retentionMatch[1], body);
+      else if (retentionMatch && retentionMatch[2] !== 'deletion-preview') result = await retention[{ archive: 'archive', restore: 'restore', delete: 'remove', discard: 'discard' }[retentionMatch[2]]](user, retentionMatch[1], body);
       else if (action && action[1] === 'tickets' && action[2].startsWith('JRC-')) result = await ticketAction(user, action[2], body);
       else if (action && action[1] === 'changes' && action[2].startsWith('CR-')) result = await changeAction(user, action[2], body);
       else if (at('/reset') && policy.reset) result = await reset(user, body);

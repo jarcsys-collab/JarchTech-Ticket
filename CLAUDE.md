@@ -12,6 +12,7 @@ Read README.md, docs/REFERENCE-CHANGES.md, docs/BUILD-PLAN.md, and docs/WORKFLOW
 - Every request has a type, separate from its category: a Ticket (simple work) or a Project (mandatory requirements meeting, an agreement confirmed by worker and Requestor and then locked, then a timeline). Changes after agreement use the linked scope change and create a new agreement version.
 - Closure needs two independent confirmations: the worker (with at least one evidence file or link) and the Requestor. One account never confirms both sides, except that an active Admin who is both the Requestor and the worker takes each step themselves, as separate actions recorded with their capacity (owner decision; see docs/WORKFLOW.md). Corrections, reassignment, and approved scope changes clear stale confirmations.
 - Keep the current request form fields until the owner defines type/category-specific forms.
+- Requestors edit their own request's details until it is assigned, and delete it until an Admin reviews it (still Submitted); after that they comment or cancel (owner decision, 2026-12-07; see docs/WORKFLOW.md).
 - Admins review, set priority, assign work to an active Developer or themselves, request clarification, or reject with a reason.
 - The assigned worker schedules the requirements meeting within ticket details. Requestor confirms it.
 - Project timeline creation has two steps: project name and delivery target (from the locked agreement), then dated tasks.

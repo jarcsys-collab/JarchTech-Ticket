@@ -48,6 +48,14 @@ An active Admin who is both the Requestor and the assigned worker completes the 
 - The Requestor side is theirs alone while they can act: another Admin cannot confirm it, but can still return the work for correction, reassign it, or close it once both confirmations are in.
 - This applies to existing requests as they stand. Nothing is filled in or reset.
 
+## Editing or deleting your own request
+
+Owner decision, 2026-12-07. The server checks the account, the state, and the version on every action.
+
+- **Edit request** (in request details, for its Requestor): the summary, type, department, requested target date, category, description, and acceptance criteria can be changed until the request is assigned (Submitted, Under review, Waiting for information, or On hold before assignment). The activity records which fields changed, and Admins are notified. A department or category from an earlier list is kept while unchanged. After assignment, add details in a comment; a Project's agreed requirements change only through a scope change.
+- **Delete request** (for its Requestor): only while it is still Submitted, before any Admin has reviewed or assigned it, for a mistake or a duplicate. The request, its activity, notifications, and files are removed, the same way as an Admin's deletion, and the same minimal audit entry stays in the Deletion log, marked as deleted by its Requestor. The ID is never used again. Once reviewed, the Requestor uses **Cancel request** instead, which keeps the record. The beta simulation offers edit but not delete.
+- An Admin who is the Requestor of a request edits or deletes it the same way, as its Requestor.
+
 ## Archiving and permanent deletion
 
 For Admin accounts in My workspace. The server checks the account on every action; the Archive and Delete controls appear on a closed, rejected, or cancelled request, and a scope change still open must be settled first. Nothing is archived or deleted unless an Admin chooses to.

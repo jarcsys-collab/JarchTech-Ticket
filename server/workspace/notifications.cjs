@@ -71,6 +71,7 @@ function ticketEvents(before, after, action, input = {}) {
       Closed: [e('status', 'Request closed', 'requestor', 'developer')]
     }[after.status] || [];
     case 'set-type': return [e('status', `Request type changed to ${after.type}`, 'requestor', 'developer')];
+    case 'edit-request': return [e('status', 'Request details updated by the Requestor', 'admin')];
     case 'schedule-meeting': case 'edit-meeting': return [e('meeting', 'Meeting proposed: please confirm', 'requestor')];
     case 'confirm-meeting': return [e('meeting', 'Meeting confirmed', 'developer')];
     case 'record-agreement': return [e('agreement', 'Requirements agreement: please confirm', 'requestor')];
