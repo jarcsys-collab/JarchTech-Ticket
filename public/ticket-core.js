@@ -86,8 +86,13 @@
     return tickets.filter(t => role === 'Admin' || (role === 'Developer' ? t.dev === developer : t.name === requestor));
   }
 
+  // Progress: a closed request is complete. With tasks, the share of tasks done. Without tasks (a Ticket, or a Project
+  // before its timeline), the stage it has reached; work on hold keeps the stage it was held at.
+  const STAGE_PROGRESS = { Assigned: 25, 'Meeting scheduled': 25, Planning: 25, 'In progress': 50, 'Awaiting acceptance': 75, 'Ready for release': 90, Released: 90, Closed: 100 };
   function progress(t) {
-    return t.tasks?.length ? Math.round(t.tasks.filter(x => x.done).length / t.tasks.length * 100) : 0;
+    if (t.status === 'Closed') return 100;
+    if (t.tasks?.length) return Math.round(t.tasks.filter(x => x.done).length / t.tasks.length * 100);
+    return STAGE_PROGRESS[t.status === 'On hold' ? t.heldFrom : t.status] || 0;
   }
 
   const api = { STORAGE_KEY, BACKUP_PREFIX, statuses, people, DEMO_DEVELOPER, DEMO_REQUESTOR, validState, load, save, reset, visibleTickets, progress };

@@ -48,6 +48,10 @@ An active Admin who is both the Requestor and the assigned worker completes the 
 - The Requestor side is theirs alone while they can act: another Admin cannot confirm it, but can still return the work for correction, reassign it, or close it once both confirmations are in.
 - This applies to existing requests as they stand. Nothing is filled in or reset.
 
+## Progress
+
+The progress bar in lists and details: a closed request is 100%. A request with tasks shows the share of tasks done. A request without tasks (a Ticket, or a Project before its timeline) shows the stage it has reached: 0% until assigned, 25% assigned or planning, 50% in progress, 75% when the worker has marked it done, 90% when the Requestor has confirmed, and 100% when closed. Work on hold keeps the stage it was held at; rejected and cancelled requests show 0%.
+
 ## Editing or deleting your own request
 
 Owner decision, 2026-12-07. The server checks the account, the state, and the version on every action.

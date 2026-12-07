@@ -68,9 +68,15 @@ test('role filtering: Admin sees all, Developer sees assigned work, requestor se
   assert.deepEqual(ids('Requestor'), ['JRC-1042', 'JRC-1044']);
 });
 
-test('progress rounds completed tasks and treats no tasks as zero', () => {
+test('progress rounds completed tasks; without tasks it follows the stage; closed is complete', () => {
   assert.equal(TC.progress({ tasks: [] }), 0);
   assert.equal(TC.progress({}), 0);
+  const stages = { Submitted: 0, 'Under review': 0, 'Waiting for information': 0, Assigned: 25, 'Meeting scheduled': 25, Planning: 25, 'In progress': 50, 'Awaiting acceptance': 75, 'Ready for release': 90, Released: 90, Closed: 100, Rejected: 0, Cancelled: 0 };
+  for (const [status, value] of Object.entries(stages)) assert.equal(TC.progress({ status, tasks: [] }), value, status);
+  assert.equal(TC.progress({ status: 'On hold', heldFrom: 'In progress', tasks: [] }), 50, 'held work keeps its stage');
+  assert.equal(TC.progress({ status: 'On hold', tasks: [] }), 0, 'held before assignment');
+  assert.equal(TC.progress({ status: 'Closed', tasks: [{ done: true }, { done: false }] }), 100, 'a closed request is complete');
+  assert.equal(TC.progress({ status: 'In progress', tasks: [{ done: false }, { done: false }] }), 0, 'with tasks, the tasks decide');
   assert.equal(TC.progress({ tasks: [{ done: true }, { done: false }, { done: false }] }), 33);
   assert.equal(TC.progress({ tasks: [{ done: true }, { done: true }] }), 100);
 });
