@@ -58,7 +58,7 @@ function evidencePanel(t, dev) {
     ${items.length ? `<ul class="evidence-list">${items.map(x => `<li>${x.kind === 'link' ? evidenceLink(x) : evidenceFile(x)}<small>Added by ${esc(x.added ? x.added.name : 'worker')} · ${esc(x.added ? x.added.time : '')}</small>${dev && working ? `<button type="button" class="secondary remove-evidence" data-evidence="${x.i}">Remove<span class="sr-only"> ${esc(x.kind === 'link' ? x.label : x.file.name)}</span></button>` : ''}</li>`).join('')}</ul>` : '<p class="read-only">No evidence yet. The worker adds at least one file or deliverable link before marking the work done.</p>'}
     ${removed ? `<p class="read-only">${removed} earlier item(s) removed; see the activity.</p>` : ''}
     ${WorkflowCore.completionOf(t).summary ? `<h4>Delivery and testing summary</h4><p class="summary-text">${esc(WorkflowCore.completionOf(t).summary)}</p>` : ''}
-    ${dev && working ? `<form id="evidence-form"><div class="field-grid">${[0, 1].map(n => `<label>Link label<input name="label${n}" maxlength="150" placeholder="e.g. Test report"></label><label>Link (http or https)<input name="url${n}" type="url" maxlength="2000" placeholder="https://"></label>`).join('')}</div><p class="read-only">Add at least one link or file. Example link: https://reports.example.com/run/42. Links open in a new tab; JarcTech Ticket never opens them itself.</p><div class="actions"><button class="secondary">Add evidence</button></div></form>` : ''}
+    ${dev && working ? `<form id="evidence-form">${[0, 1].map(n => `<div class="field-grid" id="evidence-link${n}"${n ? ' hidden' : ''}><label>${n ? 'Second link label' : 'Link label'}<input name="label${n}" maxlength="150" placeholder="e.g. Test report"></label><label>${n ? 'Second link' : 'Link'} (http or https)<input name="url${n}" type="url" maxlength="2000" placeholder="https://"></label></div>`).join('')}<p class="link-more"><button type="button" class="secondary" id="another-link">＋ Add another link</button></p><p class="read-only">Add at least one link or file. Example link: https://reports.example.com/run/42. Links open in a new tab; JarcTech Ticket never opens them itself.</p><div class="actions"><button class="secondary">Add evidence</button></div></form>` : ''}
   </section>`;
 }
 
@@ -147,6 +147,8 @@ detail = function (id) {
   if ($('#worker-complete')) $('#worker-complete').onclick = () => completeForm(t);
   if ($('#withdraw-completion')) $('#withdraw-completion').onclick = () => perform('ticket', id, 'withdraw-completion', {}, () => refresh(id));
   if ($('#requestor-confirm')) $('#requestor-confirm').onclick = () => perform('ticket', id, 'requestor-confirm', {}, () => refresh(id));
+  // One link row is shown; a second appears on request, so the two rows never look like a duplicate.
+  if ($('#another-link')) $('#another-link').onclick = e => { $('#evidence-link1').hidden = false; e.target.closest('.link-more').remove(); $('#evidence-form [name=label1]').focus(); };
   if ($('#evidence-form')) $('#evidence-form').onsubmit = e => {
     e.preventDefault();
     const f = new FormData(e.target);
