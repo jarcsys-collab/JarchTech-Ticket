@@ -152,6 +152,15 @@ try {
   const addEvidence = async (P, id) => { await openTicket(P, id); await P.do(`for(const d of document.querySelectorAll('details'))d.open=true;__w.set('#evidence-form [name=label0]','Report');__w.set('#evidence-form [name=url0]','https://example.com/report');__w.submit('#evidence-form')`); };
   const markDone = async (P, id) => { await openTicket(P, id); await P.do(`for(const d of document.querySelectorAll('details'))d.open=true;__w.click('#worker-complete')`); await P.do(`__w.set('#complete-form [name=summary]','Delivered and tested.');__w.set('#complete-form [type=checkbox]',true);__w.submit('#complete-form')`); };
   const clickIn = async (P, sel) => { await P.do(`for(const d of document.querySelectorAll('details'))d.open=true;__w.click(${JSON.stringify(sel)})`); };
+  // Release or handover: attach a signed handover PDF in the dialog, then confirm.
+  const handover = async (P, name = 'handover-dialog.png') => {
+    await clickIn(P, '#confirm-handover');
+    await P.do(`{const dt=new DataTransfer();dt.items.add(new File(['%PDF-1.4 1 0 obj << >> endobj trailer << >> %%EOF'],'handover.pdf',{type:'application/pdf'}));const input=document.querySelector('#handover-form input[type=file]');input.files=dt.files;input.dispatchEvent(new Event('change'))}`);
+    if (!await waitFor(P, `document.querySelector('#handover-form .upload.done')`)) throw new Error('the handover document did not upload');
+    await P.shot(name);
+    await P.do(`__w.submit('#handover-form')`);
+    await sleep(300);
+  };
   const confirmUserChange = async (P, id, field, value) => {
     await P.do(`__w.click('#manage-users')`);
     await waitFor(P, `!!document.querySelector('#invite-form')`);
@@ -345,7 +354,20 @@ try {
     check('a Project cannot close before its handover', noHandover.status === 409);
     await reload(DEV);
     await openTicket(DEV, projectId);
-    await clickIn(DEV, '[data-action="Released"]');
+    await clickIn(DEV, '#confirm-handover');
+    check('the release dialog asks for a PDF or Word handover document', await DEV.w(`document.querySelector('#handover-form input[type=file]').accept==='.pdf,.docx'`));
+    await DEV.do(`__w.submit('#handover-form')`);
+    check('and refuses to confirm without one', (await ticket(projectId)).status === 'Ready for release' && await DEV.w(`__w.toast().includes('Attach the signed handover document')`));
+    await DEV.do(`{const dt=new DataTransfer();dt.items.add(new File(['not a picture'],'photo.png',{type:'image/png'}));const input=document.querySelector('#handover-form input[type=file]');input.files=dt.files;input.dispatchEvent(new Event('change'))}`);
+    check('a picture is refused before upload', await DEV.w(`document.querySelector('#handover-form .upload.error').textContent.includes('only PDF or DOCX')`));
+    await DEV.do(`close()`);
+    await openTicket(DEV, projectId);
+    await handover(DEV);
+    check('the handover is recorded with its document', (await ticket(projectId)).status === 'Released' && (await ticket(projectId)).handover.files[0].name === 'handover.pdf');
+    await openTicket(DEV, projectId);
+    check('the document is shown with the handover stage', await DEV.w(`[...document.querySelectorAll('.handover-files a')].some(a=>a.textContent.includes('handover.pdf'))`));
+    await DEV.do(`document.querySelector('.handover-files').scrollIntoView({block:'center'})`);
+    await DEV.shot('handover-recorded.png');
     await reload(ADMIN);
     await openTicket(ADMIN, projectId);
     await clickIn(ADMIN, '[data-action="Closed"]');
@@ -625,7 +647,7 @@ try {
     await reload(ADMIN);
     await openTicket(ADMIN, myProject);
     check('Project: the handover is the next step, before closure', decided.status === 200 && await ADMIN.w(`document.querySelector('#ns-title').textContent==='Confirm the release or handover' && document.querySelector('.ns-who').textContent.includes('You (as the worker)') && !document.querySelector('[data-action="Closed"]')`));
-    await clickIn(ADMIN, '[data-action="Released"]');
+    await handover(ADMIN, 'handover-dialog-admin.png');
     await openTicket(ADMIN, myProject);
     await clickIn(ADMIN, '[data-action="Closed"]');
     check('Project: closed by the same Admin', (await ticket(myProject)).status === 'Closed');

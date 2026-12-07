@@ -151,7 +151,7 @@ With sign-in on, **My workspace** is the main view. Its tickets, projects, comme
 | 4. Work and evidence (worker) | Start work; add evidence | Start development; update tasks; add evidence |
 | 5. Worker marks done | Needs at least one evidence file or link and a delivery and testing summary | Also needs every task done and the locked agreement |
 | 6. Requestor confirms | Reviews the evidence; confirms or returns it for correction | Same |
-| 7. Release or handover (worker) | Optional | Required |
+| 7. Release or handover (worker) | Optional | Required, with the signed handover document (PDF or Word) |
 | 8. Close (Admin only) | After both confirmations | After both confirmations and the handover |
 
 - **Locked agreements:** after locking, nobody edits the requirements, criteria, or delivery target directly (the server refuses it). New or changed requirements go through the linked scope change: Admin review, worker impact assessment, Requestor agreement, Admin approval. Approval adds **a new agreement version**; earlier versions are kept and shown.

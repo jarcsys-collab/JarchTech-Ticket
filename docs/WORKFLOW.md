@@ -33,7 +33,7 @@ Chosen on the request form, separate from the request category. An Admin can cha
 3. Worker does the work and supplies evidence (at least one file or http/https link) with a delivery and testing summary.
 4. Worker marks their work done.
 5. Requestor reviews the evidence and independently marks it done, or returns it for correction with a reason.
-6. Projects: the worker confirms the release or handover.
+6. Projects: the worker confirms the release or handover and attaches the signed handover document (PDF or Word, DOCX) as evidence that the Project was handed over to the Requestor. The server refuses a Project's release without one, and refuses other file types. A Ticket may record an optional handover, with or without a document. The document is listed with the handover stage and in the request's attachments, follows the request's access, and is cleared from the stage (kept in the activity) if the work is reopened, so a new handover attaches its own. The local demo cannot store files, so there the handover is recorded without one.
 7. Only with both confirmations (and, for Projects, the handover) can an Admin close the request.
 
 The two confirmations are recorded separately (who, which capacity, when). One account never confirms both sides, with one exception below: when a Developer is both the Requestor and the worker, an Admin reviews for the Requestor side. Returning for correction, the worker withdrawing their completion, reassignment while awaiting confirmation, and an approved scope change all clear earlier confirmations; the cleared confirmations and correction reasons stay on the record.

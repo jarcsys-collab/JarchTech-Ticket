@@ -157,6 +157,7 @@ try {
     // ---------- Project: meeting, locked agreement, timeline, scope change, evidence, correction, dual confirmation ----------
     section = 'project';
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jarctech-proof-'));
+    fs.writeFileSync(path.join(dir, 'wt-handover.pdf'), '%PDF-1.4 1 0 obj << >> endobj trailer << >> %%EOF');
     fs.writeFileSync(path.join(dir, 'wt-proof.png'), Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(1024, 5)]));
     const setFiles = async (P, selector, names) => {
       const { root } = await P.cdp.send('DOM.getDocument', { depth: -1 });
@@ -258,7 +259,11 @@ try {
     await as(P1, 'Admin', 'JRC-1043');
     check('a Project still needs its release or handover before closure', await P1.w(`!document.querySelector('[data-action="Closed"]') && __w.text().includes('Waiting for the worker to confirm the release or handover')`));
     await as(P1, 'Developer', 'JRC-1043');
-    await P1.do(`__w.click('[data-action="Released"]')`);
+    await P1.do(`__w.click('#confirm-handover')`);
+    await setFiles(P1, '#handover-form input[type=file]', ['wt-handover.pdf']);
+    check('the handover document uploads in the release dialog', await waitFor(P1, `document.querySelectorAll('#handover-form .upload.done').length===1`));
+    await P1.do(`__w.submit('#handover-form')`);
+    check('the release records the signed handover document', await waitFor(P1, `__w.ticket('JRC-1043').then(t=>t.status==='Released'&&t.handover.files[0].name==='wt-handover.pdf')`));
     await as(P1, 'Admin', 'JRC-1043');
     await P1.do(`__w.click('[data-action="Closed"]')`);
     check('an open scope change holds up closure', await P1.w(`__w.ticket('JRC-1043').then(t=>t.status==='Released')`) && await P1.w(`__w.toast().includes('CR-202 is still open')`), await P1.w(`__w.toast()`));

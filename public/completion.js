@@ -5,7 +5,9 @@
      the Requestor confirm separately; then it is locked. Later versions come only from approved scope changes.
    - Evidence: files (signed-in workspaces; workspace-features.js adds the uploader) and http/https links, with a
      delivery and testing summary. Links open in a new tab without the app's context; files always download.
-   - Confirmations: who confirmed and what is still pending, and the Admin's closure gate. */
+   - Confirmations: who confirmed and what is still pending, and the Admin's closure gate.
+   - Release or handover: the worker attaches the signed handover document (PDF or Word), required for a Project in
+     signed-in workspaces; it is shown with the stage. */
 
 // A link from the record, rendered only if it is still a plain http or https address.
 function evidenceLink(item) {
@@ -16,6 +18,12 @@ function evidenceFile(item) {
   const f = item.file;
   const href = window.JARC_SERVER ? `${window.JARC_SERVER.base}/attachments/${encodeURIComponent(f.id)}/download` : '';
   return href ? `<a href="${href}" download="${esc(f.name)}"><span aria-hidden="true">📎</span> ${esc(f.name)}</a> <small>${esc(AttachmentRules.formatSize(f.size))}</small>` : `<span>📎 ${esc(f.name)}</span>`;
+}
+// The signed handover document(s) recorded with the release or handover.
+function handoverFiles(t) {
+  const h = t.handover;
+  if (!h || !(h.files || []).length || !['Released', 'Closed'].includes(t.status)) return '';
+  return `<ul class="evidence-list handover-files">${h.files.map(file => `<li>${evidenceFile({ file })}<small>Handover document · ${esc(h.recorded ? `${h.recorded.name} · ${h.recorded.time || ''}` : '')}</small></li>`).join('')}</ul>`;
 }
 const confirmedBy = c => c ? `<span class="confirmed">✓ ${esc(c.name)}</span> <small>${esc(c.capacity || c.view)} · ${esc(c.time || '')}</small>` : '<span class="pending">Pending</span>';
 
@@ -89,11 +97,11 @@ function confirmationPanel(t, dev) {
       buttons: btn(reviewer && completing && c.worker && !c.requestor, `<button class="primary" id="requestor-confirm">Confirm completion${self ? ' as the Requestor' : ''}</button>`)
         + btn(reviewer && ['Awaiting acceptance', 'Ready for release'].includes(t.status), '<button class="secondary" data-reason="In progress">Return for correction</button>') },
     ...(project ? [{ title: 'Release or handover', who: self ? `You, ${esc(t.dev)} (as the worker)` : t.dev ? `${esc(t.dev)} (worker)` : 'The assigned worker', done: released, current: WorkflowCore.bothConfirmed(t) && !released,
-      detail: released ? '<span class="confirmed">Recorded</span>' : 'Recorded after both confirmations.',
-      buttons: btn(dev && t.status === 'Ready for release' && c.worker && c.requestor, '<button class="primary" data-action="Released">Confirm release / handover</button>') }] : []),
+      detail: released ? `<span class="confirmed">Recorded</span>${handoverFiles(t)}` : 'Recorded after both confirmations, with the signed handover document (PDF or Word).',
+      buttons: btn(dev && t.status === 'Ready for release' && c.worker && c.requestor, '<button class="primary" id="confirm-handover">Confirm release / handover</button>') }] : []),
     { title: 'Admin closure', who: self ? 'You (as Admin)' : 'An Admin', done: t.status === 'Closed', current: WorkflowCore.closable(t),
-      detail: t.status === 'Closed' ? '<span class="confirmed">Closed</span>' : WorkflowCore.closable(t) ? 'Ready to close.' : `Possible only after both confirmations${project ? ' and the handover' : ''}.`,
-      buttons: btn(!project && dev && t.status === 'Ready for release' && c.worker && c.requestor, '<button class="secondary" data-action="Released">Record a handover (optional)</button>')
+      detail: (t.status === 'Closed' ? '<span class="confirmed">Closed</span>' : WorkflowCore.closable(t) ? 'Ready to close.' : `Possible only after both confirmations${project ? ' and the handover' : ''}.`) + (project ? '' : handoverFiles(t)),
+      buttons: btn(!project && dev && t.status === 'Ready for release' && c.worker && c.requestor, '<button class="secondary" id="confirm-handover">Record a handover (optional)</button>')
         + btn(admin && WorkflowCore.closable(t), '<button class="primary" data-action="Closed">Close request</button>')
         + btn(admin && !reviewer && completing, '<button class="secondary" data-reason="In progress">Return for correction</button>') }
   ];
@@ -117,6 +125,25 @@ function completeForm(t) {
   if (!WorkflowCore.activeEvidence(t).length) return toast('Add at least one evidence file or deliverable link first.');
   open(`<div class="tagline">${t.id} · WORKER COMPLETION</div><h2>Mark my work done</h2><p>${selfService(t) ? 'This records your confirmation as the worker only. You then confirm separately as the Requestor, and close the request as Admin.' : 'The Requestor then reviews your evidence and confirms independently. An Admin closes the request only after both confirmations.'}</p><form id="complete-form"><label>Delivery and testing summary *<textarea name="summary" required placeholder="What was delivered and tested? Where can the Requestor check it?">${esc(WorkflowCore.completionOf(t).summary || '')}</textarea></label><label class="task"><input type="checkbox" required>The work meets the acceptance criteria and the evidence supports it.</label><div class="actions"><button class="primary">Confirm my work is done</button></div></form>`);
   $('#complete-form').onsubmit = e => { e.preventDefault(); perform('ticket', t.id, 'worker-complete', { summary: new FormData(e.target).get('summary') }, () => refresh(t.id)); };
+}
+
+// Release or handover: the worker attaches the signed handover document (PDF or Word). In signed-in workspaces the
+// server requires one for a Project (optional for a Ticket); the local demo cannot store files, so it records the step
+// without one. workspace-features.js provides window.handoverUploader in signed-in workspaces.
+function handoverForm(t) {
+  const project = WorkflowCore.typeOf(t) === 'Project';
+  const files = typeof window.handoverUploader === 'function';
+  open(`<div class="tagline">${t.id} · RELEASE OR HANDOVER</div><h2>${project ? 'Confirm release / handover' : 'Record a handover'}</h2><p>${project ? 'Attach the signed handover document as evidence that the Project was handed over to the Requestor.' : 'Optional for a Ticket. Attach the signed handover document if there is one.'} ${project ? 'An Admin can then close the Project.' : ''}</p><form id="handover-form">${files ? '' : '<p class="read-only">The local demo cannot store files. In the signed-in workspace, the signed handover document (PDF or Word) is attached here and is required for a Project.</p>'}<div class="actions"><button class="primary">${project ? 'Confirm release / handover' : 'Record the handover'}</button><button type="button" class="secondary" id="handover-cancel">Cancel</button></div></form>`);
+  const form = $('#handover-form');
+  $('#handover-cancel').onclick = () => detail(t.id);
+  const docs = files ? window.handoverUploader(form, form.querySelector('.actions'), project) : null;
+  form.onsubmit = e => {
+    e.preventDefault();
+    if (docs && docs.busy()) return toast('Wait for the uploads to finish, or remove them.');
+    const attachments = docs ? docs.ids() : [];
+    if (docs && project && !attachments.length) { form.querySelector('input[type=file]').focus(); return toast('Attach the signed handover document (PDF or Word) first.'); }
+    perform('ticket', t.id, 'status', { status: 'Released', ...(attachments.length ? { attachments } : {}) }, () => refresh(t.id));
+  };
 }
 
 // Field-level errors for evidence links (shown next to the field and in the form's error summary when guide.js has
@@ -145,6 +172,7 @@ detail = function (id) {
   host.querySelectorAll('#confirm-agreement').forEach(b => b.onclick = () => perform('ticket', id, 'confirm-agreement', {}, () => refresh(id)));
   host.querySelectorAll('[data-evidence]').forEach(b => b.onclick = () => perform('ticket', id, 'remove-evidence', { index: Number(b.dataset.evidence) }, () => refresh(id)));
   if ($('#worker-complete')) $('#worker-complete').onclick = () => completeForm(t);
+  if ($('#confirm-handover')) $('#confirm-handover').onclick = () => handoverForm(t);
   if ($('#withdraw-completion')) $('#withdraw-completion').onclick = () => perform('ticket', id, 'withdraw-completion', {}, () => refresh(id));
   if ($('#requestor-confirm')) $('#requestor-confirm').onclick = () => perform('ticket', id, 'requestor-confirm', {}, () => refresh(id));
   // One link row is shown; a second appears on request, so the two rows never look like a duplicate.

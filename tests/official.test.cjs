@@ -82,7 +82,11 @@ const task = (n, owner) => ({ title: `Task ${n}`, requirement: 'Req', criteria: 
 const assign = (admin, id, dev, priority = 'High') => ok(admin, id, 'assign', { dev, priority });
 const changeOf = async id => db.collection('ticket_changes').findOne({ workspace: 'main', id });
 const changeAct = async (cookie, id, action, input = {}) => post(`${W}/changes/${id}/actions`, cookie, { version: (await changeOf(id)).version, action, input });
+const PDF = Buffer.from('%PDF-1.4\n1 0 obj << >> endobj\ntrailer << >>\n%%EOF\n', 'latin1');
 const upload = (cookie, name = 'proof.png', bytes = PNG, at = port, o = origin) => call(`${W}/attachments`, { method: 'POST', cookie, raw: bytes, at, headers: { Origin: o, 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent(name) } });
+
+// The signed handover document a Project's release or handover needs: { attachments: [id] }.
+const handoverDoc = async (cookie, name = 'handover.pdf', bytes = PDF) => { const r = await upload(cookie, name, bytes); assert.equal(r.status, 201, r.text); return { attachments: [r.json.attachment.id] }; };
 
 // Drives a Project up to development: meeting, confirmed agreement, timeline.
 async function projectInDevelopment(admin, dev, requestor, devId, devName) {
@@ -276,7 +280,21 @@ test('4b. a Project needs its meeting and locked agreement, uses versioned scope
   await ok(req, id, 'requestor-confirm');
   assert.equal((await act(admin, id, 'status', { status: 'Closed' })).status, 409, 'a Project needs its handover first');
   assert.equal((await act(req, id, 'status', { status: 'Released' })).status, 403);
-  await ok(dev, id, 'status', { status: 'Released' });
+  const noDoc = await act(dev, id, 'status', { status: 'Released' });
+  assert.equal(noDoc.status, 400, 'a Project needs its signed handover document');
+  assert.match(noDoc.json.message, /handover document/);
+  const picture = await act(dev, id, 'status', { status: 'Released', ...await handoverDoc(dev, 'handover.png', PNG) });
+  assert.equal(picture.status, 400, 'the handover document is a PDF or Word file');
+  assert.equal((await ticketOf(id)).status, 'Ready for release');
+  const doc = await handoverDoc(dev);
+  assert.equal((await act(req, id, 'status', { status: 'Released', ...await handoverDoc(req) })).status, 403, 'only the worker records the handover');
+  assert.equal((await act(req, id, 'status', { status: 'Released', ...doc })).status, 409, "and nobody can attach another member's upload");
+  await ok(dev, id, 'status', { status: 'Released', ...doc });
+  t = await ticketOf(id);
+  assert.deepEqual(t.handover.files.map(f => [f.name, f.type]), [['handover.pdf', 'pdf']]);
+  assert.match(t.history.at(-1).text, /Handover document: handover\.pdf/);
+  assert.equal(t.history.at(-1).attachments[0].id, doc.attachments[0]);
+  assert.equal((await call(`${W}/attachments/${doc.attachments[0]}/download`, { cookie: req })).status, 200, 'the Requestor can download the handover document');
   await ok(admin, id, 'status', { status: 'Closed' });
   t = await ticketOf(id);
   assert.equal(t.status, 'Closed');
@@ -291,7 +309,7 @@ test('an open scope change blocks closure, and approving one on released work cl
   await ok(dev, id, 'add-evidence', { links: [{ url: 'https://example.com/a' }] });
   await ok(dev, id, 'worker-complete', { summary: 'Delivered' });
   await ok(req, id, 'requestor-confirm');
-  await ok(dev, id, 'status', { status: 'Released' });
+  await ok(dev, id, 'status', { status: 'Released', ...await handoverDoc(dev) });
   const cr = (await post(`${W}/tickets/${id}/changes`, req, { requestId: `official-c2-${Date.now()}`, ticketVersion: (await ticketOf(id)).version, input: { title: 'Late', reason: 'x', criteria: 'x' } })).json.created;
   const blocked = await act(admin, id, 'status', { status: 'Closed' });
   assert.equal(blocked.status, 409);

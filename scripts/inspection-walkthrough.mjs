@@ -249,7 +249,7 @@ try {
     check('the Admin cannot close before the Requestor confirms', await w(`!document.querySelector('[data-action="Closed"]')`));
     await w(`__w.view('Requestor');__w.open('JRC-1043');__w.click('#requestor-confirm');true`);
     check('Requestor confirms the corrected delivery independently', await w(`__w.ticket('JRC-1043').status==='Ready for release' && __w.ticket('JRC-1043').completion.requestor.view==='Requestor'`));
-    await w(`__w.view('Developer');__w.open('JRC-1043');__w.click('[data-action="Released"]');true`);
+    await w(`__w.view('Developer');__w.open('JRC-1043');__w.click('#confirm-handover');__w.submit('#handover-form');true`);
     check('Developer confirms release', await w(`__w.ticket('JRC-1043').status==='Released'`));
     await w(`__w.view('Admin');__w.open('JRC-1043');__w.click('[data-action="Closed"]');true`);
     check('Admin closes it after both confirmations and the release', await w(`__w.ticket('JRC-1043').status==='Closed'`));

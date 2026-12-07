@@ -84,6 +84,9 @@ const newRequest = async (cookie, overrides = {}) => {
   assert.equal(res.status, 201, JSON.stringify(res.json));
   return res.json.created;
 };
+const PDF = Buffer.from('%PDF-1.4 1 0 obj << >> endobj trailer << >> %%EOF', 'latin1');
+// The signed handover document a Project's release or handover needs.
+const handoverDoc = async cookie => { const res = await fetch(`http://127.0.0.1:${port}${W}/attachments`, { method: 'POST', headers: { Cookie: cookie, Origin: origin, 'Content-Type': 'application/octet-stream', 'X-File-Name': 'handover.pdf' }, body: PDF }); const json = await res.json(); assert.equal(res.status, 201, JSON.stringify(json)); return { attachments: [json.attachment.id] }; };
 const act = async (cookie, id, action, input = {}) => post(`${W}/tickets/${id}/actions`, cookie, { version: (await stored(id)).version, action, input });
 async function ok(cookie, id, action, input = {}) {
   const res = await act(cookie, id, action, input);
@@ -203,7 +206,7 @@ test('a Project: reassignment, meetings in Manila time, the agreement, and closu
   await ok(REQ, id, 'requestor-confirm');
   await drain();
   assert.deepEqual(whoGot(), [], 'a Project cannot be closed before its handover, so Admins are not told yet');
-  await ok(DEV2, id, 'status', { status: 'Released' });
+  await ok(DEV2, id, 'status', { status: 'Released', ...await handoverDoc(DEV2) });
   await drain();
   assert.deepEqual(whoGot(), [addr(1), addr(2)], 'after the handover both Admins can close');
   assert.match(sent[0].text, /30 Jun 2030/, 'the agreed delivery date');
