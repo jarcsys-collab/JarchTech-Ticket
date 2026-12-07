@@ -68,7 +68,7 @@ test('role filtering: Admin sees all, Developer sees assigned work, requestor se
   assert.deepEqual(ids('Requestor'), ['JRC-1042', 'JRC-1044']);
 });
 
-test('progress rounds completed tasks; without tasks it follows the stage; closed is complete', () => {
+test('progress follows the stage; tasks fill the work stage; only closure is complete', () => {
   assert.equal(TC.progress({ tasks: [] }), 0);
   assert.equal(TC.progress({}), 0);
   const stages = { Submitted: 0, 'Under review': 0, 'Waiting for information': 0, Assigned: 25, 'Meeting scheduled': 25, Planning: 25, 'In progress': 50, 'Awaiting acceptance': 75, 'Ready for release': 90, Released: 90, Closed: 100, Rejected: 0, Cancelled: 0 };
@@ -76,9 +76,19 @@ test('progress rounds completed tasks; without tasks it follows the stage; close
   assert.equal(TC.progress({ status: 'On hold', heldFrom: 'In progress', tasks: [] }), 50, 'held work keeps its stage');
   assert.equal(TC.progress({ status: 'On hold', tasks: [] }), 0, 'held before assignment');
   assert.equal(TC.progress({ status: 'Closed', tasks: [{ done: true }, { done: false }] }), 100, 'a closed request is complete');
-  assert.equal(TC.progress({ status: 'In progress', tasks: [{ done: false }, { done: false }] }), 0, 'with tasks, the tasks decide');
-  assert.equal(TC.progress({ tasks: [{ done: true }, { done: false }, { done: false }] }), 33);
-  assert.equal(TC.progress({ tasks: [{ done: true }, { done: true }] }), 100);
+  const tasks = (done, total) => Array.from({ length: total }, (_, i) => ({ done: i < done }));
+  assert.equal(TC.progress({ status: 'Planning', tasks: tasks(0, 4) }), 25, 'a new timeline starts at the assigned stage');
+  assert.equal(TC.progress({ status: 'In progress', tasks: tasks(1, 3) }), 42);
+  assert.equal(TC.progress({ status: 'In progress', tasks: tasks(3, 4) }), 63);
+  assert.equal(TC.progress({ status: 'In progress', tasks: tasks(4, 4) }), 75, 'all tasks done is not complete before the confirmations');
+  assert.equal(TC.progress({ status: 'On hold', heldFrom: 'In progress', tasks: tasks(2, 4) }), 50, 'held work keeps its task progress');
+  assert.equal(TC.progress({ status: 'Awaiting acceptance', tasks: tasks(4, 4) }), 75, 'worker done, Requestor not yet confirmed');
+  assert.equal(TC.progress({ status: 'Ready for release', tasks: tasks(4, 4) }), 90, 'Requestor confirmed');
+  assert.equal(TC.progress({ status: 'Released', tasks: tasks(4, 4) }), 90);
+  assert.equal(TC.progress({ status: 'Cancelled', tasks: tasks(4, 4) }), 0, 'cancelled work is not progress');
+  for (const status of TC.statuses.filter(s => s !== 'Closed')) {
+    assert.ok(TC.progress({ status, heldFrom: 'In progress', tasks: tasks(5, 5) }) < 100, `${status} is below 100% even with every task done`);
+  }
 });
 
 for (const [label, raw, reason] of [

@@ -50,7 +50,7 @@ An active Admin who is both the Requestor and the assigned worker completes the 
 
 ## Progress
 
-The progress bar in lists and details: a closed request is 100%. A request with tasks shows the share of tasks done. A request without tasks (a Ticket, or a Project before its timeline) shows the stage it has reached: 0% until assigned, 25% assigned or planning, 50% in progress, 75% when the worker has marked it done, 90% when the Requestor has confirmed, and 100% when closed. Work on hold keeps the stage it was held at; rejected and cancelled requests show 0%.
+The progress bar in lists, details, and the project timeline shows the stage a request has reached: 0% until assigned, 25% assigned or planning, 50% in progress, 75% when the worker has marked it done, 90% when the Requestor has confirmed, and 100% only when an Admin closes it. A request with tasks (a Project with its timeline) moves from 25% to 75% as its tasks are done, so finishing every task shows 75% until the confirmations: the Requestor's confirmation and the Admin's closure add the rest. Work on hold keeps the progress it was held at; rejected and cancelled requests show 0%.
 
 ## Editing or deleting your own request
 

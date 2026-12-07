@@ -86,13 +86,18 @@
     return tickets.filter(t => role === 'Admin' || (role === 'Developer' ? t.dev === developer : t.name === requestor));
   }
 
-  // Progress: a closed request is complete. With tasks, the share of tasks done. Without tasks (a Ticket, or a Project
-  // before its timeline), the stage it has reached; work on hold keeps the stage it was held at.
+  // Progress follows the stage the request has reached; work on hold keeps the stage it was held at. While the work is
+  // under way (assigned to in progress), a request with tasks moves from 25% to 75% as its tasks are done, so finished
+  // tasks alone never show more than the worker's completion. The confirmations add the rest: 75% when the worker marks
+  // the work done, 90% when the Requestor confirms, and 100% only when it is closed.
   const STAGE_PROGRESS = { Assigned: 25, 'Meeting scheduled': 25, Planning: 25, 'In progress': 50, 'Awaiting acceptance': 75, 'Ready for release': 90, Released: 90, Closed: 100 };
+  const WORK_START = 25, WORK_END = 75;
   function progress(t) {
     if (t.status === 'Closed') return 100;
-    if (t.tasks?.length) return Math.round(t.tasks.filter(x => x.done).length / t.tasks.length * 100);
-    return STAGE_PROGRESS[t.status === 'On hold' ? t.heldFrom : t.status] || 0;
+    const stage = STAGE_PROGRESS[t.status === 'On hold' ? t.heldFrom : t.status] || 0;
+    if (!t.tasks?.length || stage < WORK_START || stage >= WORK_END) return stage;
+    const share = t.tasks.filter(x => x.done).length / t.tasks.length;
+    return Math.round(WORK_START + share * (WORK_END - WORK_START));
   }
 
   const api = { STORAGE_KEY, BACKUP_PREFIX, statuses, people, DEMO_DEVELOPER, DEMO_REQUESTOR, validState, load, save, reset, visibleTickets, progress };
