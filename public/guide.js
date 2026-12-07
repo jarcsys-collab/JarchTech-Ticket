@@ -73,7 +73,7 @@ const STEP_UI = {
   'legacy-return': { sections: ['confirmations', 'evidence'], button: 'Return to the worker', click: '[data-section="confirmations"] [data-reason="In progress"]' },
   'legacy-return-admin': { sections: ['confirmations', 'evidence'], button: 'Return to the worker', click: '[data-section="confirmations"] [data-reason="In progress"]' },
   close: { sections: ['confirmations', 'evidence'], button: 'Close the request', click: '[data-section="confirmations"] [data-action="Closed"]' },
-  release: { sections: ['confirmations', 'evidence'], button: 'Confirm release / handover', click: '[data-section="confirmations"] [data-action="Released"]' }
+  release: { sections: ['confirmations', 'evidence'], button: 'Confirm release / handover', click: '[data-section="confirmations"] #confirm-handover' }
 };
 const valueOf = (v, t) => (typeof v === 'function' ? v(t) : v);
 const inDialog = sel => $('#dialog-content') && $('#dialog-content').querySelector(sel);

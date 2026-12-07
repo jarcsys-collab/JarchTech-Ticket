@@ -53,6 +53,8 @@
   const CHANGE_STATUSES = ['Submitted', 'Assessment', 'Awaiting approval', 'Approved', 'Deferred', 'Rejected', 'In progress', 'Awaiting acceptance', 'Accepted', 'Released', 'Closed'];
   const MAX_EVIDENCE = 40;
   const MAX_LINKS = 10;
+  // The signed handover document for a release or handover: PDF or Word, as stored attachment types.
+  const HANDOVER_TYPES = ['pdf', 'docx'];
   // Overview stages: each open or closed request is in exactly one (overdue is counted separately).
   const STAGES = [
     ['new', 'New / unassigned'],
@@ -160,6 +162,7 @@
     const c = completionOf(t);
     const had = c.worker || c.requestor;
     t.completion = { round: c.round + (had ? 1 : 0), worker: null, requestor: null, log: [...(c.log || []), ...(had ? [{ event: 'cleared', reason: why, worker: c.worker, requestor: c.requestor, time: stamp(ctx) }] : [])] };
+    delete t.handover; // a new release or handover records its own document
     return had ? [`Completion confirmations cleared: ${why}`] : [];
   }
 
@@ -225,6 +228,15 @@
         } else if (to === 'Released') {
           allow(worker, 'Only the assigned worker confirms the release or handover.');
           inState(t.status === 'Ready for release' && bothConfirmed(t), 'Both completion confirmations are needed before the release or handover.');
+          // The handover document is set by the server from the worker's own claimed uploads. Where files are stored
+          // (signed-in workspaces), a Project needs one; the local demo cannot store files.
+          const docs = Array.isArray(input.files) ? input.files : [];
+          if (docs.some(f => !HANDOVER_TYPES.includes(f.type))) fail('invalid', 'The handover document must be a PDF or Word (DOCX) file.');
+          if (input.filesRequired && type === 'Project' && !docs.length) fail('invalid', 'Attach the signed handover document (PDF or Word) before confirming the handover.');
+          t.status = to;
+          if (!docs.length) { delete t.handover; return [`${ctx.view}: status changed to Released.`]; }
+          t.handover = { files: docs.map(f => ({ id: f.id, name: f.name, size: f.size, type: f.type })), recorded: record(ctx, t) };
+          return [`${ctx.view}: status changed to Released. Handover document${docs.length > 1 ? 's' : ''}: ${docs.map(f => f.name).join(', ')}.`];
         } else if (to === 'Closed') {
           allow(admin, 'Only an Admin can close a request.');
           inState(closable(t), !bothConfirmed(t) ? 'An Admin can close only after both the worker and the Requestor have confirmed completion.' : 'Confirm the release or handover first.');
@@ -676,7 +688,7 @@
     { key: 'legacy-return', party: 'requestor', action: 'reason', input: { status: 'In progress', reason: 'x' }, when: t => COMPLETING.includes(t.status) && !completionOf(t).worker && !activeEvidence(t).length, title: 'Return it so the worker can add evidence', explain: 'This request reached confirmation before evidence was required. Return it to the worker with a short note; they add evidence and mark the work done, then you confirm.' },
     { key: 'legacy-return-admin', party: 'admin', action: 'reason', input: { status: 'In progress', reason: 'x' }, when: t => COMPLETING.includes(t.status) && !completionOf(t).worker && !activeEvidence(t).length, title: 'Return it so the worker can add evidence', explain: 'This request was released before evidence and confirmations were required. Return it to the worker so both confirmations can be recorded before closure.' },
     { key: 'close', party: 'admin', action: 'status', input: { status: 'Closed' }, title: 'Close the request', explain: t => `The worker and the Requestor have both confirmed${isProject(t) ? ', and the handover is recorded' : ''}. Close the request.`, selfExplain: t => `You have confirmed as the worker and as the Requestor${isProject(t) ? ', and recorded the handover' : ''}. Close the request as Admin.` },
-    { key: 'release', party: 'worker', action: 'status', input: { status: 'Released' }, title: 'Confirm the release or handover', explain: 'Both sides have confirmed. Record the release or handover so an Admin can close the Project.', selfExplain: 'You have confirmed as the worker and as the Requestor. Record the release or handover as the worker, then close the Project as Admin.' }
+    { key: 'release', party: 'worker', action: 'status', input: { status: 'Released' }, title: 'Confirm the release or handover', explain: 'Both sides have confirmed. Attach the signed handover document (PDF or Word) and record the release or handover so an Admin can close the Project.', selfExplain: 'You have confirmed as the worker and as the Requestor. Attach the signed handover document (PDF or Word) and record the release or handover as the worker, then close the Project as Admin.' }
   ];
   const CHANGE_STEPS = [
     { key: 'change-send', party: 'admin', action: 'status', input: { status: 'Assessment' }, title: 'Send the scope change for assessment' },
@@ -715,7 +727,7 @@
   // The next step on a linked scope change (for action lists).
   const nextChangeStep = (c, t, contexts = []) => pick(CHANGE_STEPS, t, (s, input, ctx) => changeAction(copy(c), copy(t), s.action, input, ctx), contexts);
 
-  const api = { WorkflowError, VIEWS, STAFF, TYPES, STAGES, editable, deletable, SAMPLE_DEVELOPER, SIM_ADMIN, IDENTITIES, DEPARTMENTS, CATEGORIES, EARLIER_DEPARTMENTS, EARLIER_CATEGORIES, PRIORITIES, CHANGE_STATUSES, CHANGE_SETTLED, MAX_TASKS, EARLY, FINAL, COMPLETING, MAX_EVIDENCE, validateProjectTasks, createTicket, ticketAction, createChange, changeAction, applyChangeEffect, simulatedContext, roles, capacityOf, typeOf, agreementOf, completionOf, activeEvidence, bothConfirmed, closable, stageOf, missingSteps, safeUrl, nextStep, nextChangeStep };
+  const api = { WorkflowError, VIEWS, STAFF, TYPES, STAGES, editable, deletable, SAMPLE_DEVELOPER, SIM_ADMIN, IDENTITIES, DEPARTMENTS, CATEGORIES, EARLIER_DEPARTMENTS, EARLIER_CATEGORIES, PRIORITIES, CHANGE_STATUSES, CHANGE_SETTLED, MAX_TASKS, EARLY, FINAL, COMPLETING, MAX_EVIDENCE, HANDOVER_TYPES, validateProjectTasks, createTicket, ticketAction, createChange, changeAction, applyChangeEffect, simulatedContext, roles, capacityOf, typeOf, agreementOf, completionOf, activeEvidence, bothConfirmed, closable, stageOf, missingSteps, safeUrl, nextStep, nextChangeStep };
   if (typeof module !== 'undefined') module.exports = api;
   else root.WorkflowCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

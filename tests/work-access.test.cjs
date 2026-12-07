@@ -73,6 +73,9 @@ async function act(cookie, id, action, input = {}, extra = {}) {
   return post(`${W}/tickets/${id}/actions`, cookie, { version: t ? t.version : 1, action, input, ...extra });
 }
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64, 3)]);
+const PDF = Buffer.from('%PDF-1.4 1 0 obj << >> endobj trailer << >> %%EOF', 'latin1');
+// The signed handover document a Project's release or handover needs.
+const handoverDoc = async cookie => { const res = await fetch(`http://127.0.0.1:${port}${W}/attachments`, { method: 'POST', headers: { Cookie: cookie, Origin: origin, 'Content-Type': 'application/octet-stream', 'X-File-Name': 'handover.pdf' }, body: PDF }); const json = await res.json(); assert.equal(res.status, 201, JSON.stringify(json)); return { attachments: [json.attachment.id] }; };
 const upload = cookie => fetch(`http://127.0.0.1:${port}${W}/attachments`, { method: 'POST', headers: { Cookie: cookie, Origin: origin, 'Content-Type': 'application/octet-stream', 'X-File-Name': 'proof.png' }, body: PNG }).then(r => r.json());
 const today = () => DeadlineCore.today(new Date(), 'Asia/Manila');
 
@@ -338,7 +341,7 @@ test('reminders: due soon to the assignee, escalation to Admins, confirmation, n
   assert.equal((await mine(ADM)).length, deliveryBefore, 'no delivery reminders while awaiting confirmation');
   assert.equal((await act(REQ1, ids.r1, 'requestor-confirm')).status, 200);
   assert.equal((await act(LEAD, ids.r1, 'status', { status: 'Closed' })).status, 409, 'a Project needs its release or handover');
-  assert.equal((await act(ADM, ids.r1, 'status', { status: 'Released' })).status, 200, 'the self-assigned Admin confirms release');
+  assert.equal((await act(ADM, ids.r1, 'status', { status: 'Released', ...await handoverDoc(ADM) })).status, 200, 'the self-assigned Admin confirms release');
   clock = new Date(Date.now() + 5 * DAY);
   await runner.runOnce();
   assert.equal((await mine(LEAD, n => n.title.includes('ready for Admin closure'))).length, 1, 'closure reminder to the Admins');

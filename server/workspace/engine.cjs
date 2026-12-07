@@ -5,8 +5,8 @@
 // - Every write carries the record version it was based on; a stale version is refused (409) instead of overwriting.
 // - Creation requests carry a requestId, so a repeated submission returns the first result instead of a duplicate.
 // - Activity entries record the signed-in actor and the capacity (view) they acted in.
-// - Attachments are uploaded first, then added to a new request, a comment, or completion evidence by id; downloads
-//   follow ticket access. Evidence files come only from the caller's own claimed uploads, never from the request body.
+// - Attachments are uploaded first, then added to a new request, a comment, completion evidence, or a handover by id;
+//   downloads follow ticket access. Evidence and handover files come only from the caller's own claimed uploads, never from the request body.
 // - Saved actions notify the inboxes involved; search reads the records the member may see, page by page.
 // - Records that a member may not see answer "not found", in every route (lists, search, details, files, actions).
 // - A change that affects its request (approval, release, closure) is saved with a pendingEffect describing that effect.
@@ -224,13 +224,18 @@ function createWorkspace({ db, policy, log = console, now = () => new Date(), re
     if (body.version !== current.version) throw await conflict('tickets', id);
     const at = now();
     const input = { ...(body.input || {}) };
-    delete input.files; // evidence files are only ever the caller's own claimed uploads (below)
+    delete input.files; // evidence and handover files are only ever the caller's own claimed uploads (below)
+    delete input.filesRequired;
     const contexts = await policy.contexts(actor, current, body);
-    // Comments and completion evidence carry attachments. A comment may be files only; it then gets a short note.
-    const claimed = ['comment', 'add-evidence'].includes(body.action) ? await files.claim(actor, input.attachments) : null;
+    // Comments, completion evidence, and the release or handover carry attachments. A comment may be files only; it
+    // then gets a short note. Here files are stored, so a Project's release or handover needs its signed handover
+    // document (checked in WorkflowCore).
+    const releasing = body.action === 'status' && input.status === 'Released';
+    const claimed = ['comment', 'add-evidence'].includes(body.action) || releasing ? await files.claim(actor, input.attachments) : null;
     let saved = null, next, ctx;
     try {
       if (body.action === 'add-evidence') input.files = claimed ? claimed.list : [];
+      if (releasing) Object.assign(input, { files: claimed ? claimed.list : [], filesRequired: true });
       if (body.action === 'comment' && claimed && !String(input.comment || '').trim()) input.comment = `Shared ${claimed.list.length} attachment${claimed.list.length === 1 ? '' : 's'}.`;
       // A linked scope change still open must be decided before the request can close: otherwise an approved change
       // could add work to, or be left stranded on, a closed request.

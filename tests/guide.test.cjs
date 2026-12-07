@@ -140,3 +140,27 @@ test('guidance never changes the record it inspects', () => {
   for (const v of Object.values(VIEWS)) W.nextStep(t, [v]);
   assert.equal(JSON.stringify(t), before);
 });
+
+test('release or handover: a signed PDF or Word document where files are stored, cleared when the work is reopened', () => {
+  const ready = () => { const t = fresh('Project'); follow(t, VIEWS, { until: 'release' }); assert.equal(t.status, 'Ready for release'); return t; };
+  const dev = VIEWS.Developer, pdf = { id: 'a'.repeat(24), name: 'handover.pdf', size: 1200, type: 'pdf' };
+  const refused = (t, input, pattern) => assert.throws(() => W.ticketAction(t, 'status', { status: 'Released', ...input }, dev), e => e.code === 'invalid' && pattern.test(e.message));
+  let t = ready();
+  refused(t, { filesRequired: true }, /Attach the signed handover document/);
+  refused(t, { filesRequired: true, files: [{ ...pdf, name: 'photo.png', type: 'png' }] }, /PDF or Word/);
+  assert.equal(t.status, 'Ready for release', 'nothing changes when refused');
+  const notes = W.ticketAction(t, 'status', { status: 'Released', files: [pdf], filesRequired: true }, dev);
+  assert.equal(t.status, 'Released');
+  assert.deepEqual(t.handover.files, [pdf]);
+  assert.equal(t.handover.recorded.view, 'Developer');
+  assert.match(notes[0], /Handover document: handover\.pdf/);
+  W.ticketAction(t, 'reason', { status: 'In progress', reason: 'The export is wrong.' }, VIEWS.Admin);
+  assert.equal(t.handover, undefined, 'reopened work records a new handover document');
+  // The local demo cannot store files, so it records the handover without one; a Ticket's handover is optional.
+  t = ready();
+  W.ticketAction(t, 'status', { status: 'Released' }, dev);
+  assert.equal(t.status, 'Released'); assert.equal(t.handover, undefined);
+  t = fresh('Ticket'); follow(t, VIEWS, { until: 'close' });
+  W.ticketAction(t, 'status', { status: 'Released', filesRequired: true }, dev);
+  assert.equal(t.status, 'Released');
+});

@@ -121,12 +121,13 @@
 
   // ---- Attachments ----
   // Adds a file picker to a form. Files upload as soon as they are chosen, with progress and per-file errors.
-  // Returns { ids, busy } for the form's submit handler.
-  function uploader(form, before) {
+  // Returns { ids, busy } for the form's submit handler. only: limit the allowed extensions (the server checks again).
+  function uploader(form, before, { label = 'Attachments (optional)', only = null, hint = R.SUMMARY } = {}) {
     const box = document.createElement('div');
     box.className = 'uploader';
     const inputId = 'files-' + Math.random().toString(36).slice(2);
-    box.innerHTML = `<label for="${inputId}">Attachments (optional)</label><input id="${inputId}" type="file" multiple accept="${R.ACCEPT}" aria-describedby="${inputId}-hint"><p class="read-only" id="${inputId}-hint">${esc(R.SUMMARY)} ${simulated ? 'Screenshots and supporting files are visible to everyone in the beta workspace once submitted.' : 'Once submitted, files are visible to the people who can see this ticket.'} Files are checked for type and size; they are not scanned for malware.</p><ul class="upload-list" aria-live="polite"></ul>`;
+    const accept = only ? only.map(x => '.' + x).join(',') : R.ACCEPT;
+    box.innerHTML = `<label for="${inputId}">${esc(label)}</label><input id="${inputId}" type="file" multiple accept="${accept}" aria-describedby="${inputId}-hint"><p class="read-only" id="${inputId}-hint">${esc(hint)} ${simulated ? 'Screenshots and supporting files are visible to everyone in the beta workspace once submitted.' : 'Once submitted, files are visible to the people who can see this ticket.'} Files are checked for type and size; they are not scanned for malware.</p><ul class="upload-list" aria-live="polite"></ul>`;
     form.insertBefore(box, before);
     const input = box.querySelector('input'), list = box.querySelector('.upload-list');
     const entries = [];
@@ -160,6 +161,7 @@
     input.onchange = () => {
       for (const file of input.files) {
         let message = R.precheck(file.name, file.size);
+        if (!message && only && !only.includes(R.extension(R.safeName(file.name)))) message = `${R.safeName(file.name) || file.name}: only ${only.map(x => x.toUpperCase()).join(' or ')} files can be attached here.`;
         if (!message && active().length >= R.MAX_PER_SUBMISSION) message = `${file.name}: attach up to ${R.MAX_PER_SUBMISSION} files at a time.`;
         const e = { file, name: R.safeName(file.name) || file.name, size: file.size, state: 'error', message };
         entries.push(e);
@@ -173,6 +175,13 @@
       busy: () => entries.some(e => e.state === 'uploading')
     };
   }
+
+  // Release or handover dialog (completion.js): the signed handover document, PDF or Word only.
+  window.handoverUploader = (form, before, required) => uploader(form, before, {
+    label: `Signed handover document${required ? ' *' : ' (optional)'}`,
+    only: WorkflowCore.HANDOVER_TYPES,
+    hint: `PDF or Word (DOCX), up to ${R.MAX_PER_SUBMISSION} files, ${R.MAX_FILE_BYTES / 1048576} MB each.`
+  });
 
   // New request form: optional attachments.
   const baseNewRequest = $('#new-ticket').onclick;

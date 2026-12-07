@@ -83,6 +83,9 @@ async function changeAct(cookie, id, action, input = {}) {
   return post(`${W}/changes/${id}/actions`, cookie, { version: (await changeOf(id)).version, action, input });
 }
 const assign = (id, worker, cookie = ADMIN) => ok(cookie, id, 'assign', { dev: worker, priority: 'Medium' });
+const PDF = Buffer.from('%PDF-1.4 1 0 obj << >> endobj trailer << >> %%EOF', 'latin1');
+// The signed handover document a Project's release or handover needs.
+const handoverDoc = async cookie => { const res = await fetch(`http://127.0.0.1:${port}${W}/attachments`, { method: 'POST', headers: { Cookie: cookie, Origin: origin, 'Content-Type': 'application/octet-stream', 'X-File-Name': 'handover.pdf' }, body: PDF }); const json = await res.json(); assert.equal(res.status, 201, JSON.stringify(json)); return { attachments: [json.attachment.id] }; };
 const uploadAs = async cookie => (await (await fetch(`http://127.0.0.1:${port}${W}/attachments`, { method: 'POST', headers: { Cookie: cookie, Origin: origin, 'Content-Type': 'application/octet-stream', 'X-File-Name': 'proof.png' }, body: PNG })).json()).attachment;
 const task = owner => ({ title: 'Build it', requirement: 'R', criteria: 'C', start: '2030-01-10', end: '2030-02-10', owner });
 
@@ -163,7 +166,7 @@ test('a self-requested, self-assigned Project keeps the meeting, agreement, time
 
   // An open scope change still holds up closure. The Admin takes its Requestor side too.
   const cr = (await post(`${W}/tickets/${id}/changes`, ADMIN, { requestId: `records-${++rid}-${Date.now()}`, ticketVersion: (await stored(id)).version, input: { title: 'More', reason: 'x', criteria: 'x' } })).json.created;
-  await ok(ADMIN, id, 'status', { status: 'Released' });
+  await ok(ADMIN, id, 'status', { status: 'Released', ...await handoverDoc(ADMIN) });
   const blocked = await act(ADMIN, id, 'status', { status: 'Closed' });
   assert.equal(blocked.status, 409); assert.match(blocked.json.message, /still open/);
   assert.equal((await changeAct(ADMIN, cr, 'status', { status: 'Assessment' })).status, 200);
@@ -409,9 +412,10 @@ async function closedProject() {
   await ok(DEV, id, 'add-evidence', { attachments: [evidenceFile.id] });
   await ok(DEV, id, 'worker-complete', { summary: 'Done' });
   await ok(REQ, id, 'requestor-confirm');
-  await ok(DEV, id, 'status', { status: 'Released' });
+  const handover = await handoverDoc(DEV);
+  await ok(DEV, id, 'status', { status: 'Released', ...handover });
   await ok(ADMIN, id, 'status', { status: 'Closed' });
-  return { id, cr, commentFile, evidenceFile };
+  return { id, cr, commentFile, evidenceFile, handoverFile: { id: handover.attachments[0] } };
 }
 const fileIsGone = async id => {
   const _id = new ObjectId(id);
@@ -423,7 +427,7 @@ const fileIsHere = async id => {
 };
 
 test('deleting needs the exact ID and a current screen, shows what it affects, removes all of it, and leaves a minimal audit entry', async () => {
-  const { id, cr, commentFile, evidenceFile } = await closedProject();
+  const { id, cr, commentFile, evidenceFile, handoverFile } = await closedProject();
   const keepOther = await closedTicket(); // a retained record that must not be touched
   const otherBefore = await stored(keepOther.id);
   await db.collection('email_outbox').insertOne({ key: `${cr}:reminder:change-review:x:admins:1`, userId: new ObjectId(adminId), to: 'person1@jarc.example', subject: 's', text: 't', status: 'sent', attempts: 1, nextAttemptAt: new Date(), createdAt: new Date() });
@@ -433,7 +437,7 @@ test('deleting needs the exact ID and a current screen, shows what it affects, r
   assert.deepEqual(plan.project, { id: `PRJ-${id.split('-')[1]}`, name: 'SECRET-PROJECT' });
   assert.deepEqual(plan.tasks.filter(x => x === 'Build it'), ['Build it']);
   assert.deepEqual(plan.changes.map(c => c.id), [cr]);
-  assert.equal(plan.attachments.remove.length, 2);
+  assert.equal(plan.attachments.remove.length, 3, 'the comment file, the evidence file, and the handover document');
   assert.deepEqual(plan.attachments.keep, []);
   assert.ok(plan.notifications > 0);
   assert.equal(plan.canDelete, true);
@@ -453,7 +457,7 @@ test('deleting needs the exact ID and a current screen, shows what it affects, r
   assert.equal(await changeOf(cr), null, 'no orphaned scope change');
   assert.equal(await db.collection('notifications').countDocuments({ workspace: 'main', ticket: id }), 0, 'no orphaned notifications');
   assert.equal(await db.collection('email_outbox').countDocuments({ key: { $regex: `^(${id}|${cr}):` } }), 0, 'no orphaned email');
-  assert.ok(await fileIsGone(commentFile.id)); assert.ok(await fileIsGone(evidenceFile.id));
+  assert.ok(await fileIsGone(commentFile.id)); assert.ok(await fileIsGone(evidenceFile.id)); assert.ok(await fileIsGone(handoverFile.id));
   assert.equal((await details(ADMIN, id)).status, 404);
   assert.equal((await call(`${W}/attachments/${commentFile.id}/download`, { cookie: ADMIN })).status, 404);
   assert.equal((await search(ADMIN, `q=${id}`)).json.total, 0);
@@ -464,7 +468,7 @@ test('deleting needs the exact ID and a current screen, shows what it affects, r
   const e = events[0];
   assert.equal(String(e.actorId), adminId); assert.equal(e.actorName, 'Person 1'); assert.ok(e.at instanceof Date);
   assert.deepEqual([e.requestType, e.requestStatus, e.project, e.changes], ['Project', 'Closed', `PRJ-${id.split('-')[1]}`, [cr]]);
-  assert.deepEqual(e.counts, { tasks: 1, changes: 1, filesRemoved: 2, filesKept: 0 });
+  assert.deepEqual(e.counts, { tasks: 1, changes: 1, filesRemoved: 3, filesKept: 0 });
   assert.doesNotMatch(JSON.stringify(e), /SECRET|proof\.png|See this/);
   const log = (await call(`${W}/deletions`, { cookie: ADMIN })).json.items;
   assert.equal(log[0].ticket, id); assert.equal(log[0].by, 'Person 1');

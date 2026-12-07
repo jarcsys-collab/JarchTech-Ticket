@@ -66,6 +66,14 @@ async function act(cookie, kind, id, action, view, input = {}) {
   const current = find(await ws(cookie), id);
   return post(`/api/v1/beta/${kind}/${id}/actions`, cookie, { view, version: current.version, action, input });
 }
+const PDF = Buffer.from('%PDF-1.4 1 0 obj << >> endobj trailer << >> %%EOF', 'latin1');
+// The signed handover document a Project's release or handover needs.
+async function handoverDoc(cookie) {
+  const res = await fetch(base() + '/api/v1/beta/attachments', { method: 'POST', headers: { Cookie: cookie, Origin: origin, 'Content-Type': 'application/octet-stream', 'X-File-Name': 'handover.pdf' }, body: PDF });
+  const json = await res.json();
+  assert.equal(res.status, 201, JSON.stringify(json));
+  return { attachments: [json.attachment.id] };
+}
 const newRequest = (overrides = {}) => ({ title: 'Shared beta request', type: 'Project', name: 'Spoofed Name', department: 'SALES', date: '2026-12-15', category: 'MONDAY', description: 'Need a shared report.', criteria: 'Report totals match.', ...overrides });
 
 test('no seeding on startup: the workspace starts empty; the explicit seed adds the samples', async () => {
@@ -212,7 +220,10 @@ test('Project lifecycle: mandatory meeting, locked agreement, timeline, evidence
   r = await step(B, 'status', 'Admin', { status: 'Closed' }, 409);
   assert.match(r.message, /release or handover/, 'a Project is released or handed over before closure');
   await step(B, 'status', 'Developer', { status: 'Closed' }, 403);
-  await step(B, 'status', 'Developer', { status: 'Released' });
+  r = await step(B, 'status', 'Developer', { status: 'Released' }, 400);
+  assert.match(r.message, /handover document/, 'a Project needs its signed handover document');
+  t = await step(B, 'status', 'Developer', { status: 'Released', ...await handoverDoc(B) });
+  assert.equal(t.handover.files[0].name, 'handover.pdf');
   t = await step(A, 'status', 'Admin', { status: 'Closed' });
   assert.equal(t.status, 'Closed');
   assert.ok(t.history.some(h => h.actor === 'Member 2' && h.view === 'Developer' && h.text.startsWith('Project timeline created from agreement v1')));

@@ -283,8 +283,8 @@ try {
 
   await w(`__w.role('Requestor');__w.click('[data-id="JRC-1043"]');__w.click('#requestor-confirm');true`);
   check('A21 requestor confirms completion independently', await w(`__w.ticket('JRC-1043').status==='Ready for release' && !!__w.ticket('JRC-1043').completion.requestor`));
-  await w(`__w.role('Developer');__w.click('[data-id="JRC-1043"]');__w.click('[data-action="Released"]');true`);
-  check('A22 developer confirms release', await w(`__w.ticket('JRC-1043').status==='Released'`));
+  await w(`__w.role('Developer');__w.click('[data-id="JRC-1043"]');__w.click('#confirm-handover');__w.submit('#handover-form');true`);
+  check('A22 developer confirms release (the local demo cannot store the handover document)', await w(`__w.ticket('JRC-1043').status==='Released'`));
   await w(`__w.role('Admin');__w.click('[data-id="JRC-1043"]');__w.click('[data-action="Closed"]');true`);
   check('A23 admin closes ticket', await w(`__w.ticket('JRC-1043').status==='Closed'`));
   await reload();

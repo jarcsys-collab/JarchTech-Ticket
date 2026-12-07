@@ -15,6 +15,7 @@ Source: `reference/annotated-review.pdf`, supplied by the owner on 21 October 20
 | Page 13 | Project list; click to show Gantt listing tasks | Project rows open the Gantt panel, with linked ticket navigation and task detail editing. |
 | Page 18 | Next page of project creation | Two-step project wizard: scope first, tasks/timeline second. Back preserves entered task drafts. |
 | Owner chat, 2026-12-07 | Add edit and delete for requests | Owner chose: the Requestor edits their own request's details until it is assigned, and deletes it until an Admin reviews it (still Submitted). After that, comments add details and Cancel request withdraws it. Admin deletion of finished requests is unchanged. |
+| Owner chat, 2026-12-07 | Attach a file on Release or Handover | Owner asked for a Word or PDF document as evidence of handing the Project over to the Requestor. The worker attaches the signed handover document (PDF or DOCX) when confirming a Project's release or handover; it is required for Projects and optional for a Ticket's handover. |
 
 ## Interpretation of ambiguous marks
 
