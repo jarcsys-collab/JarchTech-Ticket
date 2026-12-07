@@ -14,6 +14,7 @@ Source: `reference/annotated-review.pdf`, supplied by the owner on 21 October 20
 | Page 12 | Add project name; agreed requirements and criteria as tasks with a timeline; Gantt view | Project scope captures a name, requirements, criteria, target date. Dated tasks capture requirements, criteria, owner, start, and end. Gantt lists and plots them. |
 | Page 13 | Project list; click to show Gantt listing tasks | Project rows open the Gantt panel, with linked ticket navigation and task detail editing. |
 | Page 18 | Next page of project creation | Two-step project wizard: scope first, tasks/timeline second. Back preserves entered task drafts. |
+| Owner chat, 2026-12-07 | Add edit and delete for requests | Owner chose: the Requestor edits their own request's details until it is assigned, and deletes it until an Admin reviews it (still Submitted). After that, comments add details and Cancel request withdraws it. Admin deletion of finished requests is unchanged. |
 
 ## Interpretation of ambiguous marks
 

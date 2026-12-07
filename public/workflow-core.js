@@ -81,6 +81,11 @@
   const bothConfirmed = t => { const c = completionOf(t); return Boolean(c.worker && c.requestor); };
   // Closure gate: both current confirmations, and for a Project the release/handover as well.
   const closable = t => bothConfirmed(t) && (t.status === 'Released' || (t.status === 'Ready for release' && typeOf(t) === 'Ticket'));
+  // The Requestor may edit their request's details until it is assigned, and delete it until an Admin has reviewed it
+  // (still Submitted). After that, comments add details and Cancel withdraws it.
+  const editable = t => EARLY.includes(t.status) && !t.dev && !t.project && !t.archived;
+  const deletable = t => t.status === 'Submitted' && !t.dev && !t.project && !t.archived;
+  const EDIT_FIELDS = [['title', 'summary'], ['type', 'type'], ['department', 'department'], ['date', 'requested target date'], ['category', 'category'], ['description', 'description'], ['criteria', 'acceptance criteria']];
 
   // A link supplied as evidence: http or https only, no embedded credentials. Returns the normalized URL or ''.
   function safeUrl(value) {
@@ -280,6 +285,27 @@
         notes.push(`${ctx.view} ${self ? 'assigned it to themselves' : `assigned ${t.dev}`}. Priority: ${t.priority}.`);
         if (changed && t.status === 'Awaiting acceptance') { notes.push(...invalidate(t, `reassigned to ${t.dev}.`, ctx)); t.status = 'In progress'; }
         return notes;
+      }
+      case 'edit-request': {
+        allow(req, 'Only the Requestor can edit their request.');
+        inState(editable(t), 'This request has been assigned, so its details can no longer be edited. Add the details in a comment instead.');
+        // Lists the request had before they changed stay acceptable while unchanged (see "Earlier values").
+        const listed = (value, list, current, message) => { if (value !== current && !list.includes(value)) fail('invalid', message); return value; };
+        const next = {
+          title: text(input.title, 'Request summary', { max: 150 }),
+          type: TYPES.includes(input.type) ? input.type : fail('invalid', 'Choose a request type: Ticket or Project.'),
+          department: listed(String(input.department ?? ''), DEPARTMENTS, t.department, 'Select a department from the list.'),
+          date: isDate(input.date) ? String(input.date) : fail('invalid', 'Enter a valid requested target date.'),
+          category: listed(String(input.category ?? ''), CATEGORIES, t.category, 'Select a request category from the list.'),
+          description: text(input.description, 'Request description'),
+          criteria: text(input.criteria, 'Acceptance criteria', { required: false })
+        };
+        const changed = EDIT_FIELDS.filter(([key]) => next[key] !== (key === 'type' ? type : t[key] ?? ''));
+        if (!changed.length) fail('invalid', 'Nothing was changed.');
+        for (const [key] of changed) t[key] = next[key];
+        if (changed.some(([key]) => key === 'date')) t.requestedDate = t.date;
+        if (changed.some(([key]) => key === 'type')) delete t.typeSource; // no longer the migration's classification
+        return [`Requestor edited the request: ${changed.map(([, label]) => label).join(', ')}.`];
       }
       case 'set-type': {
         allow(admin, 'Only an Admin changes the request type.');
@@ -689,7 +715,7 @@
   // The next step on a linked scope change (for action lists).
   const nextChangeStep = (c, t, contexts = []) => pick(CHANGE_STEPS, t, (s, input, ctx) => changeAction(copy(c), copy(t), s.action, input, ctx), contexts);
 
-  const api = { WorkflowError, VIEWS, STAFF, TYPES, STAGES, SAMPLE_DEVELOPER, SIM_ADMIN, IDENTITIES, DEPARTMENTS, CATEGORIES, EARLIER_DEPARTMENTS, EARLIER_CATEGORIES, PRIORITIES, CHANGE_STATUSES, CHANGE_SETTLED, MAX_TASKS, EARLY, FINAL, COMPLETING, MAX_EVIDENCE, validateProjectTasks, createTicket, ticketAction, createChange, changeAction, applyChangeEffect, simulatedContext, roles, capacityOf, typeOf, agreementOf, completionOf, activeEvidence, bothConfirmed, closable, stageOf, missingSteps, safeUrl, nextStep, nextChangeStep };
+  const api = { WorkflowError, VIEWS, STAFF, TYPES, STAGES, editable, deletable, SAMPLE_DEVELOPER, SIM_ADMIN, IDENTITIES, DEPARTMENTS, CATEGORIES, EARLIER_DEPARTMENTS, EARLIER_CATEGORIES, PRIORITIES, CHANGE_STATUSES, CHANGE_SETTLED, MAX_TASKS, EARLY, FINAL, COMPLETING, MAX_EVIDENCE, validateProjectTasks, createTicket, ticketAction, createChange, changeAction, applyChangeEffect, simulatedContext, roles, capacityOf, typeOf, agreementOf, completionOf, activeEvidence, bothConfirmed, closable, stageOf, missingSteps, safeUrl, nextStep, nextChangeStep };
   if (typeof module !== 'undefined') module.exports = api;
   else root.WorkflowCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

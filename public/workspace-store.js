@@ -196,6 +196,8 @@
     archive: t => send(`${BASE}/tickets/${encodeURIComponent(t.id)}/archive`, { version: t.version }, conflictRefresh),
     restore: t => send(`${BASE}/tickets/${encodeURIComponent(t.id)}/restore`, { version: t.version }, conflictRefresh),
     deleteRequest: ({ id, version, confirm }) => send(`${BASE}/tickets/${encodeURIComponent(id)}/delete`, { version, confirm }, conflictRefresh),
+    // The Requestor's own request before any Admin has reviewed it (the server checks).
+    discard: t => send(`${BASE}/tickets/${encodeURIComponent(t.id)}/discard`, { version: t.version, confirm: t.id }, conflictRefresh),
     deletionPreview: id => read(`${BASE}/tickets/${encodeURIComponent(id)}/deletion-preview`),
     deletions: () => read(`${BASE}/deletions`),
     async create({ kind, ticketId, ticketVersion, input, view: v }) {

@@ -21,7 +21,7 @@ const ACTIVE = Object.freeze({ archived: { $exists: false }, deleting: { $exists
 const ARCHIVED = Object.freeze({ archived: { $exists: true }, deleting: { $exists: false } });
 const number = id => Number(String(id).split('-')[1]) || 0;
 
-function createRetention({ db, workspace, tickets, changes, notifications, outbox, files, helpers, canManage, recordEvent = async () => {}, log = console, now = () => new Date() }) {
+function createRetention({ db, workspace, tickets, changes, notifications, outbox, files, helpers, canManage, owns = () => false, recordEvent = async () => {}, log = console, now = () => new Date() }) {
   const { visibleTicket, settle, replaceIfCurrent, conflict, clone, entry, toClient, stamp, faults } = helpers;
   const events = db.collection('events');
   const notes = db.collection(notifications);
@@ -116,16 +116,38 @@ function createRetention({ db, workspace, tickets, changes, notifications, outbo
     if (body.version !== t.version) throw await conflict('tickets', id);
     const [problem] = await blockers(t);
     if (problem) throw refuse('state', problem);
-    const at = now();
-    const cs = await changes.find({ workspace, ticket: id }, { projection: { id: 1 } }).toArray();
-    const plan = await files.removalPlan(t);
-    const summary = { ticket: t.id, requestType: WorkflowCore.typeOf(t), requestStatus: t.status, project: t.project || null, changes: cs.map(c => c.id), counts: { tasks: (t.tasks || []).length, changes: cs.length, filesRemoved: plan.remove.length, filesKept: plan.keep.length } };
-    const next = clone(t);
-    next.deleting = { key: randomUUID(), at, actor: { id: actor._id, name: actor.displayName || actor.email }, summary };
-    if (!await replaceIfCurrent(tickets, t, next, at)) throw await conflict('tickets', id);
-    await finish(await tickets.findOne({ _id: t._id }));
+    const summary = await erase(actor, t, 'Admin');
     log.log(`My workspace: a request was permanently deleted by an Admin (${t.id}).`);
     return { deleted: id, deletedChanges: summary.changes };
+  }
+
+  // The Requestor deletes their own request before any Admin has reviewed it (still Submitted and unassigned), for
+  // a mistake or a duplicate. It goes the same way as an Admin's deletion, with the same audit entry. After the review,
+  // Cancel applies instead.
+  async function discard(actor, id, body) {
+    await settle(id);
+    const t = await visibleTicket(actor, id);
+    if (!owns(actor, t)) throw refuse('forbidden', 'Only the Requestor can delete their own request.');
+    if (body.confirm !== t.id) throw refuse('invalid', `Confirm the request ID (${t.id}) to delete it.`);
+    if (body.version !== t.version) throw await conflict('tickets', id);
+    if (!WorkflowCore.deletable(t)) throw refuse('state', `${t.id} has already been reviewed, so it can no longer be deleted. Cancel it instead.`);
+    await erase(actor, t, 'Requestor');
+    log.log(`My workspace: a request was deleted by its Requestor before review (${t.id}).`);
+    return { deleted: id, deletedChanges: [] };
+  }
+
+  // Marks the request as being deleted (which hides it everywhere), then finishes the deletion. Returns the audit
+  // summary. capacity: who deleted it, Admin or Requestor, for the audit entry.
+  async function erase(actor, t, capacity) {
+    const at = now();
+    const cs = await changes.find({ workspace, ticket: t.id }, { projection: { id: 1 } }).toArray();
+    const plan = await files.removalPlan(t);
+    const summary = { ticket: t.id, requestType: WorkflowCore.typeOf(t), requestStatus: t.status, project: t.project || null, changes: cs.map(c => c.id), counts: { tasks: (t.tasks || []).length, changes: cs.length, filesRemoved: plan.remove.length, filesKept: plan.keep.length }, deletedAs: capacity };
+    const next = clone(t);
+    next.deleting = { key: randomUUID(), at, actor: { id: actor._id, name: actor.displayName || actor.email }, summary };
+    if (!await replaceIfCurrent(tickets, t, next, at)) throw await conflict('tickets', t.id);
+    await finish(await tickets.findOne({ _id: t._id }));
+    return summary;
   }
 
   // Scheduler: finishes any deletion a restart interrupted.
@@ -149,10 +171,10 @@ function createRetention({ db, workspace, tickets, changes, notifications, outbo
   async function deletions(actor) {
     if (!canManage(actor)) throw refuse('forbidden', 'Only an Admin can see the deletion log.');
     const docs = await events.find({ type: DELETED }).sort({ at: -1 }).limit(MAX_LOG).toArray();
-    return { items: docs.map(d => ({ ticket: d.ticket, type: d.requestType, status: d.requestStatus, project: d.project, changes: d.changes, counts: d.counts, by: d.actorName, time: stamp(d.at), at: d.at })) };
+    return { items: docs.map(d => ({ ticket: d.ticket, type: d.requestType, status: d.requestStatus, project: d.project, changes: d.changes, counts: d.counts, as: d.deletedAs || 'Admin', by: d.actorName, time: stamp(d.at), at: d.at })) };
   }
 
-  return { archive, restore, preview, remove, recover, retiredNumbers, deletions };
+  return { archive, restore, preview, remove, discard, recover, retiredNumbers, deletions };
 }
 
 module.exports = { ACTIVE, ARCHIVED, DELETED, createRetention };

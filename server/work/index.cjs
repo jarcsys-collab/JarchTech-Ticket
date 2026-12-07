@@ -71,7 +71,7 @@ function createWork({ db, log = console, now = () => new Date(), recordEvent = a
     addressing: accounts,
     visible: async user => visibility(user),
     canSee: async (user, t) => admin(user) || (!t.archived && (assigned(user, t) || owns(user, t))),
-    retention: { canManage: admin, outbox: 'email_outbox' },
+    retention: { canManage: admin, owns, outbox: 'email_outbox' },
     async contexts(user, ticket) {
       const people = await assignees(user);
       const gone = admin(user) && await requesterGone(ticket);

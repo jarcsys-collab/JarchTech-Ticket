@@ -134,6 +134,7 @@ With sign-in on, **My workspace** is the main view. Its tickets, projects, comme
 - **Assignment:** an Admin chooses an active Developer or themselves, never sample people. Delivery reminders go to the worker; escalations go to the shared Admin inbox. Work assigned to someone who later becomes a Requestor or is disabled stays visible to Admins for reassignment, and the former worker loses access at once.
 - **Independent confirmations:** the worker's and the Requestor's completion confirmations are recorded separately with who, which capacity, and when. One account never confirms both sides, with one exception: an active Admin who is both the Requestor and the worker takes each step themselves, as separate actions (see docs/WORKFLOW.md). When a Developer is both, an Admin reviews for the Requestor side.
 - **Archive and delete:** Admins can archive finished requests out of the active lists and restore them (the Archived tab), or delete one permanently after typing its ID. Archived requests send no reminders. See docs/WORKFLOW.md.
+- **Edit or delete your own request:** the Requestor can edit a request's details until it is assigned, and delete it until an Admin reviews it; after that, comments and Cancel request apply (`public/request-edit.js`). See docs/WORKFLOW.md.
 - **Role and access changes:** an Admin changes roles and access on the **Users** screen. The server refuses every user-management request from anyone else, including Developers and simulated views.
   - They apply at once. Disabling an account ends its sessions, and an open page reloads with the new role when the person returns to it.
   - Nobody can change their own role or access, and the last active Admin can never be demoted or disabled, even when two Admins change each other at the same moment.
@@ -478,6 +479,7 @@ Browser scripts are classic scripts that share top-level names, so `index.html` 
 | `server/auth/pages.cjs`, `server/auth/tokens.cjs` | Sign-in, access-denied, signed-out, and error pages; random tokens and the encrypted sign-in flow cookie |
 | `public/auth-client.js` | Signed-in mode only: header name and role, Settings (appearance and email), Sign out, the Admin Users screen, and the inspection controls and banner |
 | `public/completion.js` | Ticket details: requirements agreement (versions, confirmations), completion evidence, the two completion confirmations, corrections, and the closure gate |
+| `public/request-edit.js` | Ticket details: Edit request (until assigned) and Delete request (until reviewed) for the request's own Requestor |
 | `public/inspection.js` | Beta inspection mode (sent only when `INSPECTION_MODE=enabled`): preview view, isolated sample-data storage, exit, and reset |
 | `public/workflow-core.js` | Ticket, project, and linked-change workflow rules (view and status checks), shared by the browser and the server |
 | `public/sample-data.js` | Sample records (local demo, inspection, and the beta workspace seed) and their illustrative dated schedule |

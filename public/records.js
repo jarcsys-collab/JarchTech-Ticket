@@ -100,5 +100,5 @@ async function loadDeletionLog() {
   const r = await server.deletions();
   if (!$('#deletion-log')) return;
   host.innerHTML = !r.ok ? `<p class="read-only">${esc(r.message)}</p>` : !r.data.items.length ? '<p class="read-only">No request has been deleted.</p>'
-    : `<ul class="deletion-items">${r.data.items.map(d => `<li><b>${esc(d.ticket)}</b> ${esc(d.type)}, ${esc(d.status)}${d.project ? ` · ${esc(d.project)}` : ''}<small>Deleted by ${esc(d.by)} · ${esc(d.time)} · ${d.counts.tasks} task(s), ${d.counts.changes} scope change(s), ${d.counts.filesRemoved} file(s) removed${d.counts.filesKept ? `, ${d.counts.filesKept} kept` : ''}</small></li>`).join('')}</ul>`;
+    : `<ul class="deletion-items">${r.data.items.map(d => `<li><b>${esc(d.ticket)}</b> ${esc(d.type)}, ${esc(d.status)}${d.project ? ` · ${esc(d.project)}` : ''}<small>Deleted by ${esc(d.by)}${d.as === 'Requestor' ? ' (their own request, before review)' : ''} · ${esc(d.time)} · ${d.counts.tasks} task(s), ${d.counts.changes} scope change(s), ${d.counts.filesRemoved} file(s) removed${d.counts.filesKept ? `, ${d.counts.filesKept} kept` : ''}</small></li>`).join('')}</ul>`;
 }
