@@ -55,7 +55,7 @@ test('with a reachable database: healthy, ready, and still serving the prototype
     assert.equal(ready.status, 200); assert.deepEqual(ready.json, { status: 'ready', database: 'connected' });
     assert.equal((await request(app.port, '/readyz', 'HEAD')).body, '');
     const index = await request(app.port, '/');
-    assert.equal(index.status, 200); assert.match(index.body, /JarcTech Ticket/);
+    assert.equal(index.status, 200); assert.match(index.body, /JARC Tech Ticketing System/);
     assert.equal((await request(app.port, '/healthz', 'POST')).status, 405);
     assert.ok(lines.some(l => l.includes(`http://localhost:${app.port}`)), 'startup line the walkthrough waits for');
   } finally { await app.shutdown(); }

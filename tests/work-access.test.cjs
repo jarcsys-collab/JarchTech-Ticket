@@ -39,7 +39,7 @@ before(async () => {
   app = await start(loadConfig({
     NODE_ENV: 'test', PORT: String(port), MONGODB_URI: mongod.getUri(), MONGODB_DB_NAME: DB, AUTH_MODE: 'entra', ACCESS_POLICY: 'tenant-members', BETA_SIMULATION: 'enabled',
     ENTRA_TENANT_ID: TENANT, ENTRA_CLIENT_ID: CLIENT, ENTRA_CLIENT_SECRET: SECRET, APP_BASE_URL: origin, SESSION_SECRET: 'work-access-session-secret-0123456789abcdefg',
-    EMAIL_DELIVERY: 'resend', EMAIL_FROM: 'JarcTech Ticket <tickets@jarc.example>', RESEND_API_KEY: 're_test_not_real'
+    EMAIL_DELIVERY: 'resend', EMAIL_FROM: 'JARC Tech Ticketing System <tickets@jarc.example>', RESEND_API_KEY: 're_test_not_real'
   }), { log: { log() {}, error() {} }, oidc: { issuer: entra.issuer, allowInsecure: true }, scheduler: false, emailFetch: async (url, opts) => { sent.push({ url, opts }); return { status: 200 }; } });
 });
 after(async () => { await app?.shutdown(); await entra?.close(); await mongo?.close(); await mongod?.stop(); });
@@ -284,7 +284,7 @@ test('the beta simulation demonstrates the roles but never changes real roles or
 test('reminders: due soon to the assignee, escalation to Admins, confirmation, no duplicates, changed deadlines, completion', async () => {
   let clock = new Date();
   // The email side shares this test's clock, because each reminder is checked against the current time before it goes.
-  const email = createEmail({ config: { enabled: true, provider: 'resend', from: 'JarcTech Ticket <tickets@jarc.example>', apiKey: 'x', appUrl: origin }, db, now: () => clock, pace: 0, log: { log() {}, error() {} }, fetch: async (url, opts) => { sent.push({ url, opts }); return { status: 200 }; } });
+  const email = createEmail({ config: { enabled: true, provider: 'resend', from: 'JARC Tech Ticketing System <tickets@jarc.example>', apiKey: 'x', appUrl: origin }, db, now: () => clock, pace: 0, log: { log() {}, error() {} }, fetch: async (url, opts) => { sent.push({ url, opts }); return { status: 200 }; } });
   const runner = createReminders({ db, workspaces: Object.values(app.auth.engines).filter(Boolean), settings: DeadlineCore.DEFAULTS, email, now: () => clock, log: { log() {}, error() {} } });
   const mine = async (cookie, filter = () => true) => (await call(`${W}/notifications?limit=50`, { cookie })).json.items.filter(n => n.reminder && n.record === ids.r1 && filter(n));
   await runner.runOnce();

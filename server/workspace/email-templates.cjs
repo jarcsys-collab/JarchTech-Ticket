@@ -30,7 +30,7 @@ const EVENTS = {
   'ready-to-close': { subject: 'Ready for closure', did: 'recorded the last step before closure. The worker and the Requestor have both confirmed.', next: 'Open the request and close it.', button: 'Open request' },
   closed: { subject: 'Request closed', did: 'closed this request.', next: 'No action is needed. The record stays available in the app.', button: 'Open request' },
   reminder: { button: 'Open request', next: 'Open the request to see what is needed.' },
-  test: { subject: 'Test message', did: 'asked for this test message.', next: 'No action is needed. If you can read this, email from JarcTech Ticket reaches you.', button: 'Open JarcTech Ticket' }
+  test: { subject: 'Test message', did: 'asked for this test message.', next: 'No action is needed. If you can read this, email from JARC Tech Ticketing System reaches you.', button: 'Open JARC Tech Ticketing System' }
 };
 const REVIEWER_NOTE = 'You are receiving this as an Admin because the Requestor cannot confirm this one themselves. An Admin other than the worker reviews it instead.';
 const LABELS = { assigned: 'Assigned', reassigned: 'Reassigned', 'meeting-proposed': 'Meeting proposed', 'meeting-changed': 'Meeting changed', 'meeting-confirmed': 'Meeting confirmed', 'agreement-confirm': 'Agreement to confirm', 'agreement-worker': 'Agreement to confirm', 'completion-review': 'Completion to review', returned: 'Returned for correction', 'ready-to-close': 'Ready for closure', closed: 'Closed', reminder: 'Reminder or escalation', test: 'Test message' };
@@ -40,7 +40,7 @@ function renderEmail(input) {
   const def = EVENTS[input.event] || EVENTS.reminder;
   const reminder = input.event === 'reminder';
   const actor = clean(input.actorName, NAME_MAX), requestTitle = clean(input.ticketTitle, TITLE_MAX), location = clean(input.location, LOCATION_MAX);
-  const lead = reminder ? `${clean(input.title, TITLE_MAX)}.` : `${actor || 'JarcTech Ticket'} ${def.did}`;
+  const lead = reminder ? `${clean(input.title, TITLE_MAX)}.` : `${actor || 'JARC Tech Ticketing System'} ${def.did}`;
   const facts = [
     input.record ? ['Request', requestTitle ? `${input.record}: ${requestTitle}` : input.record] : null,
     input.meeting ? ['Meeting', meetingTime(input.meeting, input.timezone)] : null,
@@ -49,8 +49,8 @@ function renderEmail(input) {
     reminder ? ['Sent by', 'Automatic reminder'] : null
   ].filter(f => f && f[1]);
   const notes = [def.note, input.reviewer ? REVIEWER_NOTE : null].filter(Boolean);
-  const footer = 'Replies to this email do not become comments in JarcTech Ticket. To respond, open the request and use the app. Opening the link changes nothing, and you need to sign in with your own account.';
-  const subject = `${input.record ? `${input.record}: ` : 'JarcTech Ticket: '}${reminder ? clean(input.title, TITLE_MAX) : def.subject}`.slice(0, 200);
+  const footer = 'Replies to this email do not become comments in JARC Tech Ticketing System. To respond, open the request and use the app. Opening the link changes nothing, and you need to sign in with your own account.';
+  const subject = `${input.record ? `${input.record}: ` : 'JARC Tech Ticketing System: '}${reminder ? clean(input.title, TITLE_MAX) : def.subject}`.slice(0, 200);
 
   const text = [lead, '', ...facts.map(([k, v]) => `${k}: ${v}`), '', `Next: ${def.next}`, ...notes.flatMap(n => ['', n]), '', `${def.button}: ${input.link}`, '', footer].join('\n').slice(0, TEXT_MAX);
 
@@ -59,7 +59,7 @@ function renderEmail(input) {
 <body style="margin:0;padding:0;background:#eef5f5;font-family:'Segoe UI',Arial,sans-serif;font-size:15px;line-height:1.5;color:#1d2a2c">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef5f5"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:10px">
-<tr><td style="background:#007d85;padding:14px 24px;color:#ffffff;font-weight:bold;font-size:16px;border-radius:10px 10px 0 0">JarcTech Ticket</td></tr>
+<tr><td style="background:#007d85;padding:14px 24px;color:#ffffff;font-weight:bold;font-size:16px;border-radius:10px 10px 0 0">JARC Tech Ticketing System</td></tr>
 <tr><td style="padding:24px">
 <p style="margin:0 0 16px;font-size:17px;font-weight:bold">${esc(lead)}</p>
 <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 16px;font-size:14px">${rows}</table>

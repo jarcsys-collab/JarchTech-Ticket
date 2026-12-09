@@ -1,4 +1,4 @@
-# JarcTech Ticket
+# JARC Tech Ticketing System
 
 Request, project, and delivery tracking for JARC Technologies: ticket intake, Admin assignment, developer planning, project Gantt tracking, and dual-confirmation closure.
 
@@ -30,7 +30,7 @@ Use the URL printed in your terminal. Stop the server with Ctrl+C.
 
 ## What is included
 
-- JARC teal styling and the project name **JarcTech Ticket**.
+- JARC teal styling and the project name **JARC Tech Ticketing System**.
 - Only ticket and project navigation; no Meetings or Change requests sidebar tabs.
 - Request types: every request is a **Ticket** (simple work) or a **Project** (mandatory requirements meeting, a locked agreement, and a timeline), chosen on the form and separate from the request category.
 - Admin: Tickets received shows every request, with an **Admin overview** of Tickets and Projects by stage (new, active, awaiting worker completion, awaiting Requestor confirmation, ready for closure, closed, overdue) that drills through to the records. Admins review, request information, assign (to a Developer or themselves), reject, hold, and close.
@@ -465,6 +465,7 @@ Browser scripts are classic scripts that share top-level names, so `index.html` 
 | `public/timeline-core.js` | Validated UTC calendar dates and inclusive timeline calculations |
 | `public/style.css`, `public/projects.css` | Base JARC styling and project/Gantt layouts |
 | `public/theme.js`, `public/dark.css` | Light, Dark, or Match device appearance (chosen in Settings, kept in this browser) and the dark colours |
+| `public/layout.js` | Collapsible sidebar (a narrow icon rail) and collapsible panels (the Admin overview and the request list sections); the choice is kept in this browser |
 | `public/demo-settings.js` | Browser-only demo only: a Settings button with the Appearance choice (signed-in Settings is in `auth-client.js`) |
 | `server.cjs` | Server entry point: loads settings (and an optional local `.env`), starts the server, and shuts down cleanly |
 | `server/app.cjs` | Static file serving for the prototype, plus `/healthz` and `/readyz`; no ticket API yet |

@@ -1,4 +1,4 @@
-# JarcTech Ticket - project instructions
+# JARC Tech Ticketing System - project instructions
 
 ## Read first
 
@@ -6,7 +6,7 @@ Read README.md, docs/REFERENCE-CHANGES.md, docs/BUILD-PLAN.md, and docs/WORKFLOW
 
 ## Product requirements already agreed
 
-- Product name: JarcTech Ticket. Keep JARC teal branding.
+- Product name: JARC Tech Ticketing System (renamed from JarcTech Ticket, owner decision 2026-12-09). Keep JARC teal branding. The repository, package, and technical identifiers keep their existing names.
 - Sidebar has ticket and project entries only. Do not restore standalone Meetings, Change requests, or Kanban tabs.
 - Roles (finalized by the owner): Requestors submit and track their own requests, provide requirements, review evidence, and confirm completion. Developers are the IT workers: they see work assigned to them plus their own requests, and do planning, execution, tasks, timelines, evidence, and the worker's completion confirmation (no assignment authority, no user management). Admins see all requests, manage users and roles, review and assign (to an active Developer or themselves), and perform final closure; a self-assigned Admin is the worker.
 - Every request has a type, separate from its category: a Ticket (simple work) or a Project (mandatory requirements meeting, an agreement confirmed by worker and Requestor and then locked, then a timeline). Changes after agreement use the linked scope change and create a new agreement version.

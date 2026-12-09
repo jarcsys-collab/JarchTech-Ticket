@@ -171,7 +171,7 @@ try {
     const project = await submit(REQ, 'Regional dashboard', 'Project');
     await act(ADMIN, project, 'assign', { dev: devId, priority: 'High' });
     const assigned = await nextMail('staff2@jarc.example', /Assigned to you/);
-    check('it goes to the worker, from the app sender', assigned.from === 'JarcTech Ticket <tickets@jarc.example>' && assigned.subject.startsWith(project));
+    check('it goes to the worker, from the app sender', assigned.from === 'JARC Tech Ticketing System <tickets@jarc.example>' && assigned.subject.startsWith(project));
     check('it names who acted and the request', assigned.text.includes('Alma Admin assigned') && assigned.text.includes('Regional dashboard'));
     check('it holds no description', !JSON.stringify(assigned).includes('WALKTHROUGH-PRIVATE'));
     check('replies go to the Admin who acted', assigned.reply_to === 'staff1@jarc.example');

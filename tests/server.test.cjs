@@ -11,7 +11,7 @@ test('static server serves the prototype and blocks source traversal', async () 
     }); req.on('error', reject); req.end();
   });
   try {
-    const index = await request('/'); assert.equal(index.status, 200); assert.match(index.body, /JarcTech Ticket/);
+    const index = await request('/'); assert.equal(index.status, 200); assert.match(index.body, /JARC Tech Ticketing System/);
     const js = await request('/projects.js'); assert.equal(js.status, 200); assert.match(js.type, /javascript/);
     assert.equal((await request('/%2e%2e%2fpackage.json')).status, 403);
     assert.equal((await request('/missing.js')).status, 404);

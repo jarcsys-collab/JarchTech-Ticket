@@ -43,7 +43,7 @@ Railway → project `JarcTech-Ticket` → service `JarcTech-Ticket` → **Variab
 | Variable | Value | Notes |
 | --- | --- | --- |
 | `EMAIL_DELIVERY` | `resend` | Turns delivery on. Remove it or set `disabled` to turn it off |
-| `EMAIL_FROM` | your sender address, such as `tickets@notify.<company-domain>` | Must be on the verified domain. The name is always "JarcTech Ticket" |
+| `EMAIL_FROM` | your sender address, such as `tickets@notify.<company-domain>` | Must be on the verified domain. The name is always "JARC Tech Ticketing System" |
 | `RESEND_API_KEY` | the key | Secret |
 | `EMAIL_TEST_RECIPIENTS` | the agreed test addresses, separated by commas | **Set this first.** Only these accounts get email; for everyone else it is recorded as suppressed |
 | `EMAIL_REPLY_TO` | your support address | Optional. Used for automatic reminders |

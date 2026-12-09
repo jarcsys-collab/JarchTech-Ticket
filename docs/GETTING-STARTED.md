@@ -1,6 +1,6 @@
 # Windows: GitHub and Claude Code, step by step
 
-Product display name: **JarcTech Ticket**. Suggested GitHub repository name: **JarcTech-Ticket**.
+Product display name: **JARC Tech Ticketing System**. Suggested GitHub repository name: **JarcTech-Ticket**.
 
 ## 1. Create the repository on GitHub
 
@@ -50,7 +50,7 @@ npm.cmd run check
 npm.cmd test
 git init -b main
 git add .
-git commit -m "Initial JarcTech Ticket prototype"
+git commit -m "Initial JARC Tech Ticketing System prototype"
 ```
 
 If Git asks for author identity, set your actual name and email for this repository, then repeat the commit:
@@ -84,7 +84,7 @@ Copy the extracted package's contents into that cloned folder, including `.gitig
 cd C:\Projects\JarcTech-Ticket-repo
 git status
 git add .
-git commit -m "Add JarcTech Ticket prototype"
+git commit -m "Add JARC Tech Ticketing System prototype"
 git push
 ```
 
@@ -122,7 +122,7 @@ Use your actual repository path if you used the clone method. Complete Claude's 
 First prompt:
 
 ```text
-This project is JarcTech Ticket. Read CLAUDE.md, README.md,
+This project is JARC Tech Ticketing System. Read CLAUDE.md, README.md,
 docs/REFERENCE-CHANGES.md, and docs/BUILD-PLAN.md.
 Run the existing checks and explain what is already implemented.
 Start Phase 1 only: improve code organization without changing

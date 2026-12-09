@@ -304,7 +304,7 @@ test('templates: fixed sender, escaped content, plain text, no sensitive detail,
   await setUser(adminId, { displayName: 'Person 1' });
   await drain();
   const m = sent[0];
-  assert.equal(m.from, 'JarcTech Ticket <tickets@jarc.example>', 'always named JarcTech Ticket, whatever the setting says');
+  assert.equal(m.from, 'JARC Tech Ticketing System <tickets@jarc.example>', 'always named JARC Tech Ticketing System, whatever the setting says');
   assert.ok(!m.html.includes('<img') && !m.html.includes('<script'));
   assert.ok(m.html.includes('&lt;img src=x onerror=alert(1)&gt;'));
   assert.ok(m.text.includes('<img src=x'), 'plain text carries the same words');
@@ -735,8 +735,8 @@ test('delivery off: nothing is queued and nothing appears later; test-only mode 
 test('settings validate the sender, reply address, and test list', () => {
   const base = { NODE_ENV: 'test', AUTH_MODE: 'demo', EMAIL_DELIVERY: 'resend', RESEND_API_KEY: 're_x', APP_BASE_URL: 'http://localhost:4175' };
   const load = extra => loadConfig({ ...base, ...extra }).email;
-  assert.equal(load({ EMAIL_FROM: 'tickets@jarc.example' }).from, 'JarcTech Ticket <tickets@jarc.example>');
-  assert.equal(load({ EMAIL_FROM: 'Anything <tickets@jarc.example>' }).from, 'JarcTech Ticket <tickets@jarc.example>');
+  assert.equal(load({ EMAIL_FROM: 'tickets@jarc.example' }).from, 'JARC Tech Ticketing System <tickets@jarc.example>');
+  assert.equal(load({ EMAIL_FROM: 'Anything <tickets@jarc.example>' }).from, 'JARC Tech Ticketing System <tickets@jarc.example>');
   assert.deepEqual(load({ EMAIL_FROM: 'a@b.co', EMAIL_TEST_RECIPIENTS: ' A@b.co, c@d.co ' }).testRecipients, ['a@b.co', 'c@d.co']);
   assert.throws(() => load({ EMAIL_FROM: 'a@b.co', EMAIL_TEST_RECIPIENTS: 'not-an-address' }), /EMAIL_TEST_RECIPIENTS/);
   assert.throws(() => load({ EMAIL_FROM: 'a@b.co', EMAIL_REPLY_TO: 'nope' }), /EMAIL_REPLY_TO/);

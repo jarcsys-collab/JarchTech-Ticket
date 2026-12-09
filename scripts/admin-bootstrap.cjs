@@ -39,7 +39,7 @@ runDbCommand(usage, async (db, args, name) => {
     return;
   }
 
-  if (!account) throw fail(`Refusing: ${email} has no account in ${name}. Ask them to sign in to JarcTech Ticket once (they start as a Requestor), then run this again. Nothing was changed.`);
+  if (!account) throw fail(`Refusing: ${email} has no account in ${name}. Ask them to sign in to JARC Tech Ticketing System once (they start as a Requestor), then run this again. Nothing was changed.`);
   if (account.status !== 'active' || !account.entraObjectId || !account.tenantId) throw fail(`Refusing: ${email} is ${account.status}${account.entraObjectId ? '' : ' and has not signed in with Microsoft'}. Only an active account that has signed in can be promoted. Nothing was changed.`);
   if (args['object-id'].trim().toLowerCase() !== String(account.entraObjectId).toLowerCase()) {
     throw fail(`Refusing: ${email} is linked to a different Microsoft account than --object-id. Nothing was changed.`);

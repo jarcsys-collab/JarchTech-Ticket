@@ -1,6 +1,6 @@
 # The Power Automate email flow
 
-JarcTech Ticket keeps its queue, recipients, templates, preferences, and stale checks. A scheduled flow collects a small batch from
+JARC Tech Ticketing System keeps its queue, recipients, templates, preferences, and stale checks. A scheduled flow collects a small batch from
 the app every 2 minutes, sends each message through Outlook, and reports back. The app holds nothing that can send email, and the flow
 has no trigger anyone can call. **No Entra registration is involved.**
 
@@ -10,8 +10,8 @@ Keep this document in step with the flow. It holds no secrets or addresses; thos
 
 | Piece | Name | Notes |
 | --- | --- | --- |
-| Flow | `JarcTech Ticket - Send Email` | Scheduled. Owner needs Power Automate Premium. Add a co-owner |
-| SharePoint list | `JarcTech Ticket Email Ledger` | Holds a hash and a status per message, nothing personal |
+| Flow | `JARC Tech Ticketing System - Send Email` | Scheduled. Owner needs Power Automate Premium. Add a co-owner |
+| SharePoint list | `JARC Tech Ticketing System Email Ledger` | Holds a hash and a status per message, nothing personal |
 | Sender | a shared mailbox | Fixed in the flow. Its display name is what recipients see |
 | Secret | `EMAIL_COLLECT_SECRET` | In Railway and in two actions of the flow. At least 32 random characters |
 

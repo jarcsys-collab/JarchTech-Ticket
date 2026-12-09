@@ -188,3 +188,37 @@ button.danger-solid{background:#b3261e;border-color:#b3261e;color:#fff}button.da
 .archived-cell small{display:block;margin-bottom:4px;white-space:nowrap}
 .deletion-log{margin-top:16px;padding:12px 16px;border:1px solid #e3e8ea;border-radius:8px;background:#fff}.deletion-log summary{cursor:pointer;font-weight:600}
 .deletion-items{list-style:none;margin:8px 0 0;padding:0}.deletion-items li{padding:8px 0;border-top:1px solid #eef1f2}.deletion-items small{display:block;color:#5d6b70;margin-top:2px}
+/* Collapsible sidebar (layout.js): a narrow rail of icons. Not on small screens, where the sidebar is a top bar. */
+.sidebar-toggle{align-self:flex-end;display:grid;place-items:center;width:30px;height:30px;margin:14px -4px -14px 0;border-radius:9px;background:#ffffff1f;color:white;font-size:20px;line-height:1}
+.sidebar-toggle:hover,.sidebar-toggle:focus-visible{background:#ffffff38}
+.sidebar-toggle span{display:block;transition:transform .2s;margin-top:-2px}
+html.sidebar-animate aside{transition:width .2s,padding .2s}
+html.sidebar-animate main{transition:margin-left .2s}
+@media(min-width:721px){
+html.sidebar-collapsed aside{width:76px;padding-left:12px;padding-right:12px}
+html.sidebar-collapsed main{margin-left:76px}
+html.sidebar-collapsed .brand{justify-content:center}
+html.sidebar-collapsed .brand>span:last-child,html.sidebar-collapsed nav .nav-label,html.sidebar-collapsed nav .count,html.sidebar-collapsed .sidebar-bottom small{display:none}
+html.sidebar-collapsed .sidebar-toggle{align-self:center;margin:14px 0 -14px}
+html.sidebar-collapsed .sidebar-toggle span{transform:rotate(180deg)}
+html.sidebar-collapsed .workspace-label{visibility:hidden}
+html.sidebar-collapsed nav button{justify-content:center;gap:0;padding:14px 0}
+html.sidebar-collapsed .sidebar-bottom{font-size:0;text-align:center;padding:15px 0}
+}
+@media(max-width:720px){.sidebar-toggle{display:none}}
+@media(prefers-reduced-motion:reduce){aside,main,.sidebar-toggle span{transition:none}}
+/* Collapsible Admin overview (list-view.js). */
+.overview-toggle{display:inline-flex;align-items:center;gap:8px;padding:2px 4px 2px 0;color:inherit;font:inherit;background:none;border-radius:6px}
+.overview-toggle:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.overview-toggle .chevron{display:inline-block;font-size:13px;color:var(--teal);transition:transform .2s}
+.overview-toggle[aria-expanded=false] .chevron{transform:rotate(-90deg)}
+.overview [hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.overview-toggle .chevron{transition:none}}
+/* Collapsible list section (list-view.js): the section title folds the table and its pages away. */
+.group-toggle{display:inline-flex;align-items:center;gap:8px;padding:2px 4px 2px 0;color:inherit;font:inherit;background:none;border-radius:6px}
+.group-toggle:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.group-toggle .chevron{display:inline-block;font-size:13px;transition:transform .2s}
+.group-toggle[aria-expanded=false] .chevron{transform:rotate(-90deg)}
+.group-title small{margin-left:4px}
+#records [hidden],#pager[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.group-toggle .chevron{transition:none}}

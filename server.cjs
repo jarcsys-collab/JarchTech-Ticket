@@ -33,7 +33,7 @@ async function start(config, { log = console, oidc, now, scheduler = true, email
     throw err;
   }
   const port = server.address().port;
-  log.log(`JarcTech Ticket: http://localhost:${port}`);
+  log.log(`JARC Tech Ticketing System: http://localhost:${port}`);
   if (reminders && config.reminders.enabled && scheduler) reminders.start();
   if (auth) {
     log.log(config.reminders.enabled ? `Reminders: on (every ${config.reminders.intervalMinutes} min, ${config.reminders.timezone}).` : 'Reminders: off (REMINDERS=disabled).');
