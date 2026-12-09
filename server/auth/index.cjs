@@ -106,7 +106,7 @@ function createAuth(auth, { database, log = console, oidc: oidcOptions, now, set
   }
 
   async function logout(req, res) {
-    if (!sameOrigin(req, auth.baseUrl)) return sendHtml(req, res, 403, pages.failed('Sign-out must be started from JarcTech Ticket.'));
+    if (!sameOrigin(req, auth.baseUrl)) return sendHtml(req, res, 403, pages.failed('Sign-out must be started from JARC Tech Ticketing System.'));
     await store.deleteSession(tokenOf(req));
     return redirect(res, (await oidc.signOutUrl()) || '/auth/signed-out', 303, { 'Set-Cookie': clear(SESSION) });
   }

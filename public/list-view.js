@@ -43,9 +43,20 @@ function adminOverview(items) {
   const overdue = t => { const d = DeadlineCore.deadline(t, today.today, today.settings); return Boolean(d && d.state === 'overdue'); };
   const cell = (type, stage, n, label) => `<button type="button" class="overview-count${n ? '' : ' zero'}" data-overview-stage="${stage}" data-overview-type="${type}" aria-pressed="${filters.stage === stage && filters.type === type || (stage === 'overdue' && filters.attention === 'Overdue' && filters.type === type)}" aria-label="${esc(label)}: ${n} ${type ? type + 's' : 'requests'}">${n}</button>`;
   const rows = [...WorkflowCore.STAGES.map(([key, label]) => [key, label, t => WorkflowCore.stageOf(t) === key]), ['overdue', 'Overdue (any stage)', overdue]];
-  return `<section class="overview" aria-labelledby="overview-title"><div class="overview-head"><h2 id="overview-title">Admin overview</h2><span class="read-only">Choose a number to see those records. Overdue uses the agreed delivery dates.</span></div><div class="table-wrap"><table class="overview-table"><thead><tr><th>STAGE</th><th>TICKETS</th><th>PROJECTS</th><th>ALL</th></tr></thead><tbody>${rows.map(([key, label, test]) => `<tr class="${key === 'ready' ? 'ready' : key === 'overdue' ? 'overdue-row' : ''}"><td><b>${esc(label)}</b><small>${esc(STAGE_HINTS[key] || 'Agreed delivery date has passed')}</small></td><td>${cell('Ticket', key, count('Ticket', test), label)}</td><td>${cell('Project', key, count('Project', test), label)}</td><td>${cell('', key, count('', test), label)}</td></tr>`).join('')}</tbody></table></div></section>`;
+  // Collapsible to a one-line summary; this browser remembers the choice (layout.js).
+  const open = !window.JarcLayout || JarcLayout.open('overview');
+  const all = key => count('', rows.find(r => r[0] === key)[2]);
+  return `<section class="overview" aria-labelledby="overview-title"><div class="overview-head"><h2 id="overview-title"><button type="button" class="overview-toggle" aria-expanded="${open}" aria-controls="overview-body"><span class="chevron" aria-hidden="true">▾</span>Admin overview</button></h2><span class="read-only overview-hint"${open ? '' : ' hidden'}>Choose a number to see those records. Overdue uses the agreed delivery dates.</span><span class="read-only overview-summary"${open ? ' hidden' : ''}>${all('new')} new · ${all('ready')} ready to close · ${all('overdue')} overdue</span></div><div class="table-wrap" id="overview-body"${open ? '' : ' hidden'}><table class="overview-table"><thead><tr><th>STAGE</th><th>TICKETS</th><th>PROJECTS</th><th>ALL</th></tr></thead><tbody>${rows.map(([key, label, test]) => `<tr class="${key === 'ready' ? 'ready' : key === 'overdue' ? 'overdue-row' : ''}"><td><b>${esc(label)}</b><small>${esc(STAGE_HINTS[key] || 'Agreed delivery date has passed')}</small></td><td>${cell('Ticket', key, count('Ticket', test), label)}</td><td>${cell('Project', key, count('Project', test), label)}</td><td>${cell('', key, count('', test), label)}</td></tr>`).join('')}</tbody></table></div></section>`;
 }
 function wireOverview() {
+  const toggle = document.querySelector('.overview-toggle');
+  if (toggle) toggle.onclick = () => {
+    const open = window.JarcLayout ? JarcLayout.toggle('overview') : toggle.getAttribute('aria-expanded') !== 'true';
+    toggle.setAttribute('aria-expanded', String(open));
+    $('#overview-body').hidden = !open;
+    $('.overview-hint').hidden = !open;
+    $('.overview-summary').hidden = open;
+  };
   document.querySelectorAll('[data-overview-stage]').forEach(b => b.onclick = () => {
     const stage = b.dataset.overviewStage, type = b.dataset.overviewType;
     resetListFilters();
@@ -91,8 +102,7 @@ function wireFilters() {
     const key = el.dataset.filter;
     el[key === 'q' ? 'oninput' : 'onchange'] = () => {
       filters[key] = el.value; listPage = 1;
-      $('#clear-filters').disabled = !ListFilter.activeCount(filters);
-      clearTimeout(searchTimer);
+      $('#clear-filters').disabled = !ListFilter.activeCount(filters);      clearTimeout(searchTimer);
       if (key === 'q' && shared) searchTimer = setTimeout(records, 300); else records();
     };
   });
@@ -121,6 +131,10 @@ function records() {
   });
 }
 
+// Each list (tickets, projects, archived) remembers whether it is folded away.
+const groupKey = () => `list-${archivedList() ? 'archived' : view === 'Projects' ? 'projects' : 'tickets'}`;
+const groupOpen = () => !window.JarcLayout || JarcLayout.open(groupKey());
+
 function showList(r) {
   const el = $('#records');
   if (!el) return;
@@ -147,7 +161,9 @@ function showList(r) {
       : '<div class="empty">No records here yet. New work will appear as you move through the workflow.</div>';
     if ($('#empty-clear')) $('#empty-clear').onclick = () => { resetListFilters(); render(); $('.search').focus(); };
   } else {
-    el.innerHTML = `<div class="group-title">⌄ &nbsp; ${archived ? 'Archived' : view === 'Projects' ? 'Projects' : listTitle()} <small>${total} records</small></div><div class="table-wrap"><table><thead><tr><th>${view === 'Projects' ? 'PROJECT / REQUEST' : 'REQUEST'}</th><th>TYPE</th><th>STATUS</th><th>PRIORITY</th><th>ASSIGNEE</th><th>DELIVERY DATE</th><th>CONFIRMATIONS</th><th>PROGRESS</th>${archived ? '<th>ARCHIVED</th>' : ''}</tr></thead><tbody>${items.map(t => `<tr data-id="${esc(t.id)}" tabindex="0"><td><span class="ticket-name">${esc(view === 'Projects' ? (t.projectName || t.title) : t.title)}</span><span class="ticket-id">${view === 'Projects' ? esc(t.project) + ' · ' : ''}${esc(t.id)} &nbsp; · &nbsp; ${esc(t.department)}</span></td><td>${typePill(WorkflowCore.typeOf(t))}</td><td>${pill(t.status)}</td><td>${pill(t.priority)}</td><td>${person(t.dev)}</td><td>${DeadlineCore.dueDate(t) ? dueText(t) : `<span class="requested">Requested ${esc(DeadlineCore.formatDate(DeadlineCore.requestedDate(t)))}</span>`}</td><td class="conf-cell">${confirmations(t)}</td><td>${prog(t)}</td>${archived ? `<td class="archived-cell"><small>${esc(t.archived ? t.archived.time : '')}</small><button type="button" class="secondary" data-restore="${esc(t.id)}">Restore<span class="sr-only"> ${esc(t.id)}</span></button></td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+    // The section title folds the list away (and its pages); this browser remembers it per view (layout.js).
+    const open = groupOpen();
+    el.innerHTML = `<div class="group-title"><button type="button" class="group-toggle" aria-expanded="${open}" aria-controls="records-body"><span class="chevron" aria-hidden="true">▾</span>${archived ? 'Archived' : view === 'Projects' ? 'Projects' : listTitle()}</button> <small>${total} record${total === 1 ? '' : 's'}</small></div><div class="table-wrap" id="records-body"${open ? '' : ' hidden'}><table><thead><tr><th>${view === 'Projects' ? 'PROJECT / REQUEST' : 'REQUEST'}</th><th>TYPE</th><th>STATUS</th><th>PRIORITY</th><th>ASSIGNEE</th><th>DELIVERY DATE</th><th>CONFIRMATIONS</th><th>PROGRESS</th>${archived ? '<th>ARCHIVED</th>' : ''}</tr></thead><tbody>${items.map(t => `<tr data-id="${esc(t.id)}" tabindex="0"><td><span class="ticket-name">${esc(view === 'Projects' ? (t.projectName || t.title) : t.title)}</span><span class="ticket-id">${view === 'Projects' ? esc(t.project) + ' · ' : ''}${esc(t.id)} &nbsp; · &nbsp; ${esc(t.department)}</span></td><td>${typePill(WorkflowCore.typeOf(t))}</td><td>${pill(t.status)}</td><td>${pill(t.priority)}</td><td>${person(t.dev)}</td><td>${DeadlineCore.dueDate(t) ? dueText(t) : `<span class="requested">Requested ${esc(DeadlineCore.formatDate(DeadlineCore.requestedDate(t)))}</span>`}</td><td class="conf-cell">${confirmations(t)}</td><td>${prog(t)}</td>${archived ? `<td class="archived-cell"><small>${esc(t.archived ? t.archived.time : '')}</small><button type="button" class="secondary" data-restore="${esc(t.id)}">Restore<span class="sr-only"> ${esc(t.id)}</span></button></td>` : ''}</tr>`).join('')}</tbody></table></div>`;
     el.querySelectorAll('[data-id]').forEach(x => {
       const openRecord = () => archived ? openArchived(x.dataset.id) : view === 'Projects' ? projectView(x.dataset.id) : detail(x.dataset.id);
       x.onclick = openRecord;
@@ -159,6 +175,13 @@ function showList(r) {
       if (t) restoreRecord(t).then(ok => { if (ok) render(); });
     });
   }
+  $('#pager').hidden = Boolean(items.length) && !groupOpen();
+  if ($('.group-toggle')) $('.group-toggle').onclick = () => {
+    const open = window.JarcLayout ? JarcLayout.toggle(groupKey()) : $('.group-toggle').getAttribute('aria-expanded') !== 'true';
+    $('.group-toggle').setAttribute('aria-expanded', String(open));
+    $('#records-body').hidden = !open;
+    $('#pager').hidden = !open;
+  };
   $('#pager').innerHTML = pages > 1 ? `<nav class="pager" aria-label="${noun} pages"><button class="secondary" id="prev-page" ${page <= 1 ? 'disabled' : ''}>← Previous</button><span>Page ${page} of ${pages}</span><button class="secondary" id="next-page" ${page >= pages ? 'disabled' : ''}>Next →</button></nav>` : '';
   if ($('#prev-page')) $('#prev-page').onclick = () => { listPage = page - 1; records(); };
   if ($('#next-page')) $('#next-page').onclick = () => { listPage = page + 1; records(); };

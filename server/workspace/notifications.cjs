@@ -133,7 +133,7 @@ function build({ events, record, kind, target, version, ticket, before, text, ac
 // access to (reassigned, or a changed role) keeps its generic title but not its text.
 function createNotifications({ db, workspace, collection = 'beta_notifications', addressing = simulated, log = console, stamp, readable = null }) {
   const notes = db.collection(collection);
-  const toClient = (d, uid) => ({ id: d._id.toHexString(), type: d.type, title: d.title, text: d.text, record: d.record, kind: d.kind, target: d.target, ticket: d.ticket, actor: d.actorName || 'JarcTech Ticket', actorView: d.actorView || 'Reminder', reminder: Boolean(d.reminder), time: stamp(d.createdAt), at: d.createdAt, read: d.readBy.includes(uid) });
+  const toClient = (d, uid) => ({ id: d._id.toHexString(), type: d.type, title: d.title, text: d.text, record: d.record, kind: d.kind, target: d.target, ticket: d.ticket, actor: d.actorName || 'JARC Tech Ticketing System', actorView: d.actorView || 'Reminder', reminder: Boolean(d.reminder), time: stamp(d.createdAt), at: d.createdAt, read: d.readBy.includes(uid) });
 
   // Inserts documents whose keys are not stored yet. Returns the inserted documents.
   async function insertNew(docs) {

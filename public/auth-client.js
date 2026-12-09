@@ -12,7 +12,7 @@
     'invalid-email': 'Enter a valid work email address.', 'invalid-role': 'Choose a role.', 'already-exists': 'That email address already has an account or invitation.',
     'cannot-change-self': 'You cannot change your own role or access.', 'last-admin': 'At least one active Admin must remain.', 'changed-meanwhile': 'This person was changed by someone else meanwhile. Review and try again.',
     'invitation-not-accepted': 'This person has not signed in yet, so their invitation is still pending.', 'admin-only': 'Only Admins can manage users and roles.',
-    'cross-origin': 'The request was blocked because it did not come from JarcTech Ticket.', 'email-disabled': 'Email delivery is not turned on.', 'in-doubt': 'This message may already have gone out, so retrying could send it twice.', 'not-retryable': 'This message is no longer waiting for a retry. Refresh to see its status.', 'test-too-soon': 'A test message was just queued. Wait a minute before asking for another.', 'not-test-recipient': 'Your account is not on the test recipient list, so no test message was sent.', 'email-preference-off': 'Email is turned off in your Settings, so no test message was sent.', 'rate-limited': 'Too many changes in a short time. Wait a moment and try again.'
+    'cross-origin': 'The request was blocked because it did not come from JARC Tech Ticketing System.', 'email-disabled': 'Email delivery is not turned on.', 'in-doubt': 'This message may already have gone out, so retrying could send it twice.', 'not-retryable': 'This message is no longer waiting for a retry. Refresh to see its status.', 'test-too-soon': 'A test message was just queued. Wait a minute before asking for another.', 'not-test-recipient': 'Your account is not on the test recipient list, so no test message was sent.', 'email-preference-off': 'Email is turned off in your Settings, so no test message was sent.', 'rate-limited': 'Too many changes in a short time. Wait a moment and try again.'
   };
 
   const inspection = window.JARC_INSPECTION || null; // present only when the server enables INSPECTION_MODE
@@ -276,7 +276,7 @@
     }).join('');
     const policy = me.accessPolicy === 'tenant-members'
       ? '<b>A colleague must sign in once with their company Microsoft account before their account appears here.</b> They then start as a Requestor, and you can make them a Developer or an Admin below. Guests and other organizations are refused.'
-      : 'Only invited people can use JarcTech Ticket. An invitation becomes active when that person first signs in with the same Microsoft work email.';
+      : 'Only invited people can use JARC Tech Ticketing System. An invitation becomes active when that person first signs in with the same Microsoft work email.';
     const used = usage ? Math.round(usage.bytes / usage.quotaBytes * 100) : 0;
     const storage = usage ? `<p class="read-only${used >= 80 ? ' storage-warning' : ''}" id="attachment-usage">Attachment storage: ${esc(AttachmentRules.formatSize(usage.bytes))} of ${esc(AttachmentRules.formatSize(usage.quotaBytes))} (${usage.files} file${usage.files === 1 ? '' : 's'}).${used >= 80 ? ' Nearly full: new uploads will be refused at the limit.' : ''}</p>` : '';
     const log = activity.length ? `<details class="activity-feed" id="account-activity"><summary>Recent account changes</summary>${activity.map(e => `<div class="notice">${esc(e.subject || 'An account')}: ${esc((ACTIVITY[e.type] || (() => e.type))(e))}<small>${esc(timeOf(e.at))}${e.actor ? ` · by ${esc(e.actor)}` : ''}</small></div>`).join('')}</details>` : '';

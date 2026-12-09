@@ -20,7 +20,7 @@ function recoveryView(r, store) {
   };
   $('#retry-load').onclick = () => location.reload();
   $('#reset-storage').onclick = () => {
-    if (!confirm(r.backupKey ? `Reset JarcTech Ticket records in this browser and load sample data?\n\nThe unreadable value stays in the backup ${r.backupKey}.` : `Reset JarcTech Ticket records in this browser and load sample data?\n\nNo backup copy exists. ${r.raw===null?'':'Unless you downloaded the stored data, it will be lost.'}`)) return;
+    if (!confirm(r.backupKey ? `Reset JARC Tech Ticketing System records in this browser and load sample data?\n\nThe unreadable value stays in the backup ${r.backupKey}.` : `Reset JARC Tech Ticketing System records in this browser and load sample data?\n\nNo backup copy exists. ${r.raw===null?'':'Unless you downloaded the stored data, it will be lost.'}`)) return;
     let res = TicketCore.reset(store);
     if (!res.ok) return toast('Could not reset browser storage: ' + res.error);
     location.reload();

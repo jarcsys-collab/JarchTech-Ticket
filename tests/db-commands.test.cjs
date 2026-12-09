@@ -69,7 +69,7 @@ test('admin:bootstrap moves only the identified, signed-in account to Admin, bou
   const noIdentity = await run('admin-bootstrap.cjs', ['--email', 'owner@jarc.example', '--confirm-db', DB]);
   assert.equal(noIdentity.code, 2); assert.match(noIdentity.out, /--object-id is required/);
   const missing = await run('admin-bootstrap.cjs', ['--email', 'owner@jarc.example', '--object-id', 'oid-owner', '--confirm-db', DB]);
-  assert.equal(missing.code, 1); assert.match(missing.out, /no account.*sign in to JarcTech Ticket once/s);
+  assert.equal(missing.code, 1); assert.match(missing.out, /no account.*sign in to JARC Tech Ticketing System once/s);
   // The owner, as under the earlier role model: the only Developer.
   await users.insertMany([member('owner@jarc.example', 'oid-owner', { role: 'Developer' }), member('other@jarc.example', null, { status: 'invited', entraObjectId: null }), member('off@jarc.example', 'oid-off', { status: 'disabled' }), member('dev@jarc.example', 'oid-dev', { role: 'Developer' })]);
   for (const email of ['other@jarc.example', 'off@jarc.example']) {

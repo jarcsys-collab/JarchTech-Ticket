@@ -30,7 +30,7 @@ An explicit, separately switchable beta option. Signed-in people can preview the
 
 ## Beta access policy (`ACCESS_POLICY=tenant-members`)
 
-**Purpose:** let the whole company try JarcTech Ticket during the beta without an Admin inviting each person. It is an explicit setting: with `ACCESS_POLICY` unset (or `invite-only`), the invite-only rules below apply unchanged.
+**Purpose:** let the whole company try JARC Tech Ticketing System during the beta without an Admin inviting each person. It is an explicit setting: with `ACCESS_POLICY` unset (or `invite-only`), the invite-only rules below apply unchanged.
 
 | Situation at sign-in | Result |
 | --- | --- |
@@ -64,7 +64,7 @@ An explicit, separately switchable beta option. Signed-in people can preview the
 ## Principles
 
 1. **Company sign-in only.** Users sign in with their Microsoft Entra work account. The app never stores passwords.
-2. **Signing in is not access.** A valid Microsoft sign-in only proves who someone is. To use JarcTech Ticket, the person must also be admitted: a user record with status `active` must exist in the app's database. Unknown, invited-but-unbound, or disabled users get no session and see an "access not granted" page.
+2. **Signing in is not access.** A valid Microsoft sign-in only proves who someone is. To use JARC Tech Ticketing System, the person must also be admitted: a user record with status `active` must exist in the app's database. Unknown, invited-but-unbound, or disabled users get no session and see an "access not granted" page.
 3. **Roles come from the server, never from the browser.** The session stores only a user ID. The role (`Requestor`, `Admin`, or `Developer`) is read from the database on every request, so revoking or changing a role takes effect immediately. The API ignores any role, user ID, or requestor name sent by the browser. The demo role selector exists only in prototype mode.
 4. **Identity is the Entra object ID, not the email address.** Users are matched on the tenant ID (`tid`) plus object ID (`oid`) claims, which never change. Email and display name are kept for display only. Microsoft advises against authorizing on `preferred_username` or `email`.
 5. **Tests never contact Microsoft or Atlas.** Tests use a local mock OpenID provider and a temporary MongoDB.
@@ -95,7 +95,7 @@ No Microsoft Graph or other API access tokens are requested or stored. Only the 
 | Gate | Where | Controlled by |
 | --- | --- | --- |
 | 1. Entra assignment | Enterprise application → Properties → **Assignment required = Yes**, with only the allowed users or a security group assigned | The company's Entra administrator |
-| 2. App allowlist | `users` collection: status `invited`, then `active` (after binding); `disabled` blocks access | JarcTech Ticket Admins, in the app |
+| 2. App allowlist | `users` collection: status `invited`, then `active` (after binding); `disabled` blocks access | JARC Tech Ticketing System Admins, in the app |
 
 A person needs **both**. Gate 1 stops sign-in at Microsoft. Gate 2 means that even an Entra misconfiguration, such as assignment being turned off, cannot admit someone the app doesn't know.
 
@@ -182,7 +182,7 @@ A **new, dedicated** registration is created, so existing Entra applications sta
 
 | Setting | Development registration | Staging / production registration |
 | --- | --- | --- |
-| Name | `JarcTech Ticket (Dev)` | `JarcTech Ticket` |
+| Name | `JARC Tech Ticketing System (Dev)` | `JARC Tech Ticketing System` |
 | Supported account types | Accounts in this organizational directory only (single tenant) | Same |
 | Platform | Web | Web |
 | Redirect URI | `http://localhost:4177/auth/callback` (Entra allows `http` only for localhost) | `https://<railway-domain>/auth/callback` per environment |
@@ -200,7 +200,7 @@ A **new, dedicated** registration is created, so existing Entra applications sta
 | --- | --- | --- |
 | 1 | **Tenant:** which Entra tenant (the company's primary directory)? Single-tenant only, with guest (B2B) accounts not admitted? | Single tenant; no guests at first |
 | 2 | **Who may sign in:** which users or security group are assigned in Entra, and do JarcTech Admins invite each person in the app, or should unknown people be able to request access for an Admin to approve? | An Entra security group for gate 1. Admin invitations for gate 2, plus a visible "access not granted" page. |
-| 3 | **Where roles are managed:** in JarcTech Ticket by its Admins, or as Entra app roles managed by IT? | In the app, with an audit trail. Entra controls only who may sign in. |
+| 3 | **Where roles are managed:** in JARC Tech Ticketing System by its Admins, or as Entra app roles managed by IT? | In the app, with an audit trail. Entra controls only who may sign in. |
 | 4 | **Initial admin:** whose work email gets the first Admin invitation (via the bootstrap command)? | The owner |
 | 5 | **App registrations:** may a new dedicated registration be created (dev first, production later)? Who in IT creates it? | Yes, separate dev and production registrations |
 | 6 | **Local callback URL:** fix development at `http://localhost:4177/auth/callback`? Entra needs the exact URI, including the port. | Yes. 4175 and 4176 are in use on this machine. |

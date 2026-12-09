@@ -1,4 +1,4 @@
-# Operating JarcTech Ticket
+# Operating JARC Tech Ticketing System
 
 How the official deployment is set up, how to back it up and roll it back, and what risks remain. This is a working
 guide, not a formal security audit or a guarantee.

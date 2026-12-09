@@ -112,7 +112,7 @@ function loadReminders(env, problems) {
 }
 
 // EMAIL_DELIVERY=resend sends email through Resend's HTTPS API (no Microsoft Entra or Graph permissions involved).
-// The sender is always named JarcTech Ticket, at the address in EMAIL_FROM. Optional: EMAIL_REPLY_TO, the reply address for
+// The sender is always named JARC Tech Ticketing System, at the address in EMAIL_FROM. Optional: EMAIL_REPLY_TO, the reply address for
 // automatic reminders; EMAIL_TEST_RECIPIENTS, a comma-separated list that limits all delivery to those accounts.
 function loadEmail(env, problems) {
   const value = name => (env[name] || '').trim();
@@ -123,7 +123,7 @@ function loadEmail(env, problems) {
   if (provider === 'power-automate') return loadPowerAutomate(value, problems, before);
   const from = value('EMAIL_FROM'), key = value('RESEND_API_KEY');
   const address = (/<([^<>]+)>\s*$/.exec(from) || [null, from])[1];
-  if (!from) problems.push('EMAIL_FROM is required when EMAIL_DELIVERY=resend (for example "JarcTech Ticket <tickets@your-domain>").');
+  if (!from) problems.push('EMAIL_FROM is required when EMAIL_DELIVERY=resend (for example "JARC Tech Ticketing System <tickets@your-domain>").');
   else if (PLACEHOLDER.test(from) && !EMAIL_ADDRESS.test(address)) problems.push('EMAIL_FROM still contains a placeholder.');
   else if (!EMAIL_ADDRESS.test(address)) problems.push('EMAIL_FROM must be an email address, optionally as "Name <address>".');
   if (!key) problems.push('RESEND_API_KEY is required when EMAIL_DELIVERY=resend.');
@@ -134,7 +134,7 @@ function loadEmail(env, problems) {
   const testRecipients = value('EMAIL_TEST_RECIPIENTS').split(',').map(a => a.trim().toLowerCase()).filter(Boolean);
   if (testRecipients.some(a => !EMAIL_ADDRESS.test(a))) problems.push('EMAIL_TEST_RECIPIENTS must be email addresses separated by commas.');
   if (problems.length > before) return { enabled: false, provider };
-  return { enabled: true, provider, from: `JarcTech Ticket <${address}>`, apiKey: key, appUrl: value('APP_BASE_URL').replace(/\/$/, ''), replyTo: replyTo || null, testRecipients };
+  return { enabled: true, provider, from: `JARC Tech Ticketing System <${address}>`, apiKey: key, appUrl: value('APP_BASE_URL').replace(/\/$/, ''), replyTo: replyTo || null, testRecipients };
 }
 
 // EMAIL_DELIVERY=power-automate: a scheduled flow collects messages from the app and sends them from a mailbox fixed inside the
