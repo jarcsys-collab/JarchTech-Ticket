@@ -145,7 +145,16 @@ function createAuth(auth, { database, log = console, oidc: oidcOptions, now, set
     if (pathname !== '/api/v1/users' && pathname !== '/api/v1/users/activity' && !userMatch) return sendJson(req, res, 404, { error: 'not-found' });
     // User and role management belongs to Admins only. Developers and Requestors are refused.
     if (user.role !== 'Admin') return sendJson(req, res, 403, { error: 'admin-only' });
-    if (pathname === '/api/v1/users/activity') return write ? sendJson(req, res, 405, { error: 'method-not-allowed' }) : sendJson(req, res, 200, { activity: await store.auditLog() });
+    if (pathname === '/api/v1/users/activity') {
+      if (write) return sendJson(req, res, 405, { error: 'method-not-allowed' });
+      // Optional: limit (1 to 500, default 25) and a time range as ISO dates (from inclusive, to exclusive).
+      const params = new URL(req.url, 'http://local').searchParams;
+      const limit = params.has('limit') ? Number(params.get('limit')) : 25;
+      const time = name => { if (!params.get(name)) return null; const d = new Date(params.get(name)); return Number.isNaN(d.getTime()) ? undefined : d; };
+      const from = time('from'), to = time('to');
+      if (!Number.isInteger(limit) || limit < 1 || limit > 500 || from === undefined || to === undefined) return sendJson(req, res, 400, { error: 'invalid-query' });
+      return sendJson(req, res, 200, { activity: await store.auditLog(limit, { from, to }), limit });
+    }
     if (pathname === '/api/v1/users' && !write) return sendJson(req, res, 200, { users: await store.listUsers(), usage: await work.usage() });
     if (pathname === '/api/v1/users' && req.method === 'POST') {
       const body = await readJson(req);
@@ -229,6 +238,7 @@ function createAuth(auth, { database, log = console, oidc: oidcOptions, now, set
 // accessPolicy is display-only here (it explains who can sign in on the Users screen); the server enforces it.
 // With inspection enabled, inspection.js loads before the app so it can switch the app to isolated sample storage.
 // workspace-store.js (My workspace, or the beta simulation when chosen) loads before the app, and
+// auth-client.js (account header, settings) and users-admin.js (the Admin's Users pages) load after the app, and
 // workspace-features.js (notifications, attachments, deadlines) after everything else.
 // In the official configuration (no beta simulation, no inspection) the page has no role selector, no sample data, and
 // none of the browser-only prototype's labels. nonce: allows the one inline script below under the page's CSP.
@@ -243,7 +253,7 @@ function injectSession(html, user, { accessPolicy = 'invite-only', inspection = 
   const official = inspection || beta ? shaped : shaped.replace(/<label class="demo-role-label">.*?<\/label>/, '');
   return official
     .replace('<script src="timeline-core.js"></script>', `${before}<script src="timeline-core.js"></script>`)
-    .replace('</body>', '<script src="auth-client.js"></script><script src="workspace-features.js"></script></body>');
+    .replace('</body>', '<script src="auth-client.js"></script><script src="users-admin.js"></script><script src="workspace-features.js"></script></body>');
 }
 
 const sessionNonce = () => crypto.randomBytes(16).toString('base64');

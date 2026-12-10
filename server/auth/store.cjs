@@ -141,10 +141,12 @@ function createStore(db, { now = () => new Date() } = {}) {
     return (await users.find({}, { sort: { email: 1 } }).toArray()).map(u => ({ ...publicUser(u), openAssigned: counts.get(String(u._id)) || 0 }));
   }
 
-  // Recent account changes for the Users screen: who changed what, newest first. Sign-ins and record contents are left out.
+  // Recent account changes for the Account changes page: who changed what, newest first, optionally within a time range
+  // (from inclusive, to exclusive). Sign-ins and record contents are left out.
   const AUDIT_TYPES = ['user.updated', 'user.invited', 'user.activated', 'user.auto-admitted', 'admin.bootstrapped'];
-  async function auditLog(limit = 25) {
-    const list = await events.find({ type: { $in: AUDIT_TYPES } }, { sort: { at: -1 }, limit }).toArray();
+  async function auditLog(limit = 25, { from = null, to = null } = {}) {
+    const at = { ...(from ? { $gte: from } : {}), ...(to ? { $lt: to } : {}) };
+    const list = await events.find({ type: { $in: AUDIT_TYPES }, ...(from || to ? { at } : {}) }, { sort: { at: -1 }, limit }).toArray();
     const ids = [...new Set(list.flatMap(e => [e.actorId, e.subjectId]).filter(Boolean).map(String))].map(x => new ObjectId(x));
     const people = new Map((await users.find({ _id: { $in: ids } }, { projection: { email: 1, displayName: 1 } }).toArray()).map(u => [String(u._id), u.displayName || u.email]));
     const who = id => (id ? people.get(String(id)) || 'A removed account' : null);

@@ -128,6 +128,15 @@ test('1-2. a new account starts as Requestor, and an Admin promotes it; other ro
   assert.deepEqual(events[0].changes, { role: 'Developer' });
   assert.equal(events[0].previous.role, 'Requestor');
   assert.equal((await call('/api/v1/users/activity', { cookie: req })).status, 403);
+  // The Account changes page asks for up to 500, within a time range (from inclusive, to exclusive).
+  const at = new Date(events[0].at), q = params => call(`/api/v1/users/activity?${new URLSearchParams(params)}`, { cookie: admin });
+  const ranged = await q({ limit: '500', from: new Date(at.getTime() - 1000).toISOString(), to: new Date(at.getTime() + 1000).toISOString() });
+  assert.equal(ranged.status, 200);
+  assert.ok(ranged.json.activity.length >= 1 && ranged.json.activity.every(e => Math.abs(new Date(e.at) - at) <= 1000));
+  assert.equal((await q({ from: new Date(at.getTime() + 1).toISOString() })).json.activity.some(e => e.type === 'user.updated'), false);
+  assert.equal((await q({ to: at.toISOString() })).json.activity.some(e => e.type === 'user.updated' && e.subject === 'Person 2'), false);
+  assert.equal((await q({ limit: '1' })).json.activity.length, 1);
+  for (const bad of [{ limit: '0' }, { limit: '501' }, { limit: 'many' }, { from: 'not-a-date' }, { to: 'tomorrow' }]) assert.equal((await q(bad)).status, 400, JSON.stringify(bad));
   // Developers cannot assign or manage users.
   const list = (await call('/api/v1/users', { cookie: admin })).json;
   assert.equal(list.users.length, 4);

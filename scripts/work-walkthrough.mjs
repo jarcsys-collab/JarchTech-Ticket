@@ -150,10 +150,12 @@ try {
     check('after the owner\'s first-Admin setup the account is Admin, with Users, the overview, and the Workspace switch', await P1.w(`JARC_SESSION.role==='Admin' && !!document.querySelector('#manage-users') && !!document.querySelector('.overview') && document.querySelector('#workspace-switch').value==='mine' && document.querySelector('.sidebar-bottom').textContent.includes('My workspace')`));
     check('My workspace has no simulation view selector or beta banner', await P1.w(`document.querySelector('.demo-role-label').hidden && !document.querySelector('#beta-banner')`));
     await P1.w(`__w.click('#manage-users');true`);
-    await waitFor(P1, `!!document.querySelector('#invite-form')`);
+    await waitFor(P1, `!!document.querySelector('#tab-invite')`);
+    await P1.w(`__w.click('#tab-invite');true`);
+    await waitFor(P1, `!!document.querySelector('#invite-form [name=email]')`);
     await P1.do(`__w.set('#invite-form [name=email]','member3@jarc.example');__w.set('#invite-form [name=role]','Developer');__w.submit('#invite-form')`);
-    check('an Admin invites a Developer from the Users screen', await waitFor(P1, `__w.text().includes('member3@jarc.example')`) && (await users.findOne({ email: 'member3@jarc.example' })).role === 'Developer');
-    await P1.w(`__w.esc();true`);
+    check('an Admin invites a Developer from the Invite people page', await waitFor(P1, `document.querySelector('#invite-result').textContent.includes('member3@jarc.example (Developer)')`) && (await users.findOne({ email: 'member3@jarc.example' })).role === 'Developer');
+    await P1.w(`__w.click('#admin-back');true`);
 
     section = 'ownership';
     await signIn(P2, 2, 'Rita Requestor');
