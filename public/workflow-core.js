@@ -37,6 +37,25 @@
   // Offered for new requests, in this order. Labels are exactly as the owner set them.
   const DEPARTMENTS = ['LEGAL', 'SALES', 'BUSINESS DEVELOPMENT', 'LEARNING', 'SUPPLY CHAIN', 'FINANCE', 'JARCET', 'SYS', 'HR & ADMIN', 'REGULATORY', 'COMMUNICATIONS', 'OOP'];
   const CATEGORIES = ['NETWORK, HARDWARE, & SOFTWARE SUPPORT', 'MONDAY', 'POWERBI', 'EXCEL', 'BUSINESS CENTRAL', 'ECOM', 'SUPPORT FOR DISTRIBUTOR'];
+  // Subcategories of each category, in this order, as the owner set them (owner chat, 2026-12-10). A category not
+  // listed has none. Optional on a request; when given it must belong to the request's category.
+  const SUBCATEGORIES = {
+    'NETWORK, HARDWARE, & SOFTWARE SUPPORT': ['EMAIL TRACE', 'HARDWARE / SOFTWARE ISSUE', 'HARDWARE INSTALLATION', 'PASSWORD RESET', 'SOFTWARE REQUEST / INSTALLATION', 'PRINTER OR SCANNER CONNECTION / ISSUE', 'USER ACCESS / REMOVAL', 'LAPTOP RESET'],
+    MONDAY: ['USER ACCESS / REMOVAL', 'AUTOMATION MODIFICATION', 'BOARD MODIFICATION / CHANGE REQUEST', 'EXTRACTION', 'NEW BOARD / PROJECT'],
+    POWERBI: ['NEW PROJECT', 'CHANGE REQUEST', 'REFRESH'],
+    EXCEL: ['NEW PROJECT', 'CHANGE REQUEST'],
+    'BUSINESS CENTRAL': ['ERROR REPORT']
+  };
+  const subcategoriesOf = category => (Object.hasOwn(SUBCATEGORIES, category) ? SUBCATEGORIES[category] : []);
+  // The subcategory to store: '' or one of the category's subcategories. keep: a value the request already has, which
+  // stays acceptable while unchanged.
+  const subcategoryFor = (category, value, keep = '') => {
+    const v = String(value ?? '').trim();
+    if (!v || v === keep || subcategoriesOf(category).includes(v)) return v;
+    throw new WorkflowError('invalid', subcategoriesOf(category).length ? 'Select a subcategory from the list for this category.' : 'This category has no subcategories.');
+  };
+  // How the request form names each type (owner chat, 2026-12-10). The stored values stay Ticket and Project.
+  const TYPE_LABELS = { Ticket: 'Quick Support', Project: 'New Project' };
   // Values on older records. They are kept as they are, stay readable and filterable, and are no longer offered for new
   // requests. Nothing renames them, and only creating a request checks these fields.
   const EARLIER_DEPARTMENTS = ['Sales', 'Operations', 'Finance', 'Human Resources', 'Procurement', 'Customer Service', 'IT'];
@@ -83,11 +102,10 @@
   const bothConfirmed = t => { const c = completionOf(t); return Boolean(c.worker && c.requestor); };
   // Closure gate: both current confirmations, and for a Project the release/handover as well.
   const closable = t => bothConfirmed(t) && (t.status === 'Released' || (t.status === 'Ready for release' && typeOf(t) === 'Ticket'));
-  // The Requestor may edit their request's details until it is assigned, and delete it until an Admin has reviewed it
-  // (still Submitted). After that, comments add details and Cancel withdraws it.
+  // The Requestor may edit their request's details until it is assigned. After that, comments add details and Cancel
+  // withdraws it. Only an Admin deletes a request (owner decision, 2026-12-10).
   const editable = t => EARLY.includes(t.status) && !t.dev && !t.project && !t.archived;
-  const deletable = t => t.status === 'Submitted' && !t.dev && !t.project && !t.archived;
-  const EDIT_FIELDS = [['title', 'summary'], ['type', 'type'], ['department', 'department'], ['date', 'requested target date'], ['category', 'category'], ['description', 'description'], ['criteria', 'acceptance criteria']];
+  const EDIT_FIELDS = [['title', 'summary'], ['type', 'type'], ['department', 'department'], ['date', 'requested target date'], ['category', 'category'], ['subcategory', 'subcategory'], ['description', 'description'], ['criteria', 'acceptance criteria']];
 
   // A link supplied as evidence: http or https only, no embedded credentials. Returns the normalized URL or ''.
   function safeUrl(value) {
@@ -189,7 +207,8 @@
     const t = { ...input };
     text(t.title, 'Request summary', { max: 150 });
     text(t.description, 'Request description');
-    if (!TYPES.includes(t.type)) fail('invalid', 'Choose a request type: Ticket or Project.');
+    if (!TYPES.includes(t.type)) fail('invalid', 'Choose a request type: Quick Support or New Project.');
+    t.subcategory = subcategoryFor(t.category, t.subcategory);
     // date is the requestor's requested target; requestedDate keeps it after an agreed delivery date replaces date.
     return { ticket: { ...t, id: nextId, status: 'Submitted', priority: 'Medium', dev: '', tasks: [], history: [], requestedDate: t.date, evidence: [], completion: { round: 1, worker: null, requestor: null, log: [] } }, notes: [`${t.type} submitted. Admin notified.`] };
   }
@@ -305,13 +324,16 @@
         const listed = (value, list, current, message) => { if (value !== current && !list.includes(value)) fail('invalid', message); return value; };
         const next = {
           title: text(input.title, 'Request summary', { max: 150 }),
-          type: TYPES.includes(input.type) ? input.type : fail('invalid', 'Choose a request type: Ticket or Project.'),
+          type: TYPES.includes(input.type) ? input.type : fail('invalid', 'Choose a request type: Quick Support or New Project.'),
           department: listed(String(input.department ?? ''), DEPARTMENTS, t.department, 'Select a department from the list.'),
           date: isDate(input.date) ? String(input.date) : fail('invalid', 'Enter a valid requested target date.'),
           category: listed(String(input.category ?? ''), CATEGORIES, t.category, 'Select a request category from the list.'),
+          subcategory: '',
           description: text(input.description, 'Request description'),
           criteria: text(input.criteria, 'Acceptance criteria', { required: false })
         };
+        // An earlier subcategory stays acceptable while the category and the subcategory are both unchanged.
+        next.subcategory = subcategoryFor(next.category, input.subcategory, next.category === t.category ? t.subcategory || '' : '');
         const changed = EDIT_FIELDS.filter(([key]) => next[key] !== (key === 'type' ? type : t[key] ?? ''));
         if (!changed.length) fail('invalid', 'Nothing was changed.');
         for (const [key] of changed) t[key] = next[key];
@@ -727,7 +749,7 @@
   // The next step on a linked scope change (for action lists).
   const nextChangeStep = (c, t, contexts = []) => pick(CHANGE_STEPS, t, (s, input, ctx) => changeAction(copy(c), copy(t), s.action, input, ctx), contexts);
 
-  const api = { WorkflowError, VIEWS, STAFF, TYPES, STAGES, editable, deletable, SAMPLE_DEVELOPER, SIM_ADMIN, IDENTITIES, DEPARTMENTS, CATEGORIES, EARLIER_DEPARTMENTS, EARLIER_CATEGORIES, PRIORITIES, CHANGE_STATUSES, CHANGE_SETTLED, MAX_TASKS, EARLY, FINAL, COMPLETING, MAX_EVIDENCE, HANDOVER_TYPES, validateProjectTasks, createTicket, ticketAction, createChange, changeAction, applyChangeEffect, simulatedContext, roles, capacityOf, typeOf, agreementOf, completionOf, activeEvidence, bothConfirmed, closable, stageOf, missingSteps, safeUrl, nextStep, nextChangeStep };
+  const api = { WorkflowError, VIEWS, STAFF, TYPES, STAGES, editable, SAMPLE_DEVELOPER, SIM_ADMIN, IDENTITIES, DEPARTMENTS, CATEGORIES, SUBCATEGORIES, subcategoriesOf, TYPE_LABELS, EARLIER_DEPARTMENTS, EARLIER_CATEGORIES, PRIORITIES, CHANGE_STATUSES, CHANGE_SETTLED, MAX_TASKS, EARLY, FINAL, COMPLETING, MAX_EVIDENCE, HANDOVER_TYPES, validateProjectTasks, createTicket, ticketAction, createChange, changeAction, applyChangeEffect, simulatedContext, roles, capacityOf, typeOf, agreementOf, completionOf, activeEvidence, bothConfirmed, closable, stageOf, missingSteps, safeUrl, nextStep, nextChangeStep };
   if (typeof module !== 'undefined') module.exports = api;
   else root.WorkflowCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

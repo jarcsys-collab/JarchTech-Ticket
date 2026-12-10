@@ -176,7 +176,7 @@ try {
     check('"Choose an assignee" shows the section and focuses the field', await active(P1) === 'assignee' && await P1.w(`document.querySelector('#work-area').contains(document.querySelector('#assignee'))`), await active(P1));
     await P1.do(`__w.set('#assignee','Miguel Santos');__w.set('#priority','High');__w.click('#assign')`);
     p = await panel(P1);
-    check('a waiting state explains who acts next and that nothing is needed from you', !p.mine && p.title === 'Start the work' && p.who.includes('Miguel Santos (worker)') && p.text.includes('Nothing is needed from you right now'), JSON.stringify(p));
+    check('a waiting state explains who acts next and that nothing is needed from you', !p.mine && p.title === 'Start the work' && p.who.includes('Assigned to: Miguel Santos (Developer)') && p.text.includes('Ticket type: Quick Support') && p.text.includes('Nothing is needed from you right now'), JSON.stringify(p));
     check('the simulation suggests the handoff', p.text.includes('Simulation: switch to the Developer view to start the work'));
     await P1.shot('02-waiting-handoff-desktop.png');
     await switchTo(P1, 'Developer', 'JRC-1040');

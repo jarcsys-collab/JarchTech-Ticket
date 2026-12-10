@@ -21,7 +21,7 @@ const ACTIVE = Object.freeze({ archived: { $exists: false }, deleting: { $exists
 const ARCHIVED = Object.freeze({ archived: { $exists: true }, deleting: { $exists: false } });
 const number = id => Number(String(id).split('-')[1]) || 0;
 
-function createRetention({ db, workspace, tickets, changes, notifications, outbox, files, helpers, canManage, owns = () => false, recordEvent = async () => {}, log = console, now = () => new Date() }) {
+function createRetention({ db, workspace, tickets, changes, notifications, outbox, files, helpers, canManage, recordEvent = async () => {}, log = console, now = () => new Date() }) {
   const { visibleTicket, settle, replaceIfCurrent, conflict, clone, entry, toClient, stamp, faults } = helpers;
   const events = db.collection('events');
   const notes = db.collection(notifications);
@@ -121,23 +121,8 @@ function createRetention({ db, workspace, tickets, changes, notifications, outbo
     return { deleted: id, deletedChanges: summary.changes };
   }
 
-  // The Requestor deletes their own request before any Admin has reviewed it (still Submitted and unassigned), for
-  // a mistake or a duplicate. It goes the same way as an Admin's deletion, with the same audit entry. After the review,
-  // Cancel applies instead.
-  async function discard(actor, id, body) {
-    await settle(id);
-    const t = await visibleTicket(actor, id);
-    if (!owns(actor, t)) throw refuse('forbidden', 'Only the Requestor can delete their own request.');
-    if (body.confirm !== t.id) throw refuse('invalid', `Confirm the request ID (${t.id}) to delete it.`);
-    if (body.version !== t.version) throw await conflict('tickets', id);
-    if (!WorkflowCore.deletable(t)) throw refuse('state', `${t.id} has already been reviewed, so it can no longer be deleted. Cancel it instead.`);
-    await erase(actor, t, 'Requestor');
-    log.log(`My workspace: a request was deleted by its Requestor before review (${t.id}).`);
-    return { deleted: id, deletedChanges: [] };
-  }
-
   // Marks the request as being deleted (which hides it everywhere), then finishes the deletion. Returns the audit
-  // summary. capacity: who deleted it, Admin or Requestor, for the audit entry.
+  // summary. capacity: who deleted it, for the audit entry (always Admin now; earlier entries may say Requestor).
   async function erase(actor, t, capacity) {
     const at = now();
     const cs = await changes.find({ workspace, ticket: t.id }, { projection: { id: 1 } }).toArray();
@@ -174,7 +159,7 @@ function createRetention({ db, workspace, tickets, changes, notifications, outbo
     return { items: docs.map(d => ({ ticket: d.ticket, type: d.requestType, status: d.requestStatus, project: d.project, changes: d.changes, counts: d.counts, as: d.deletedAs || 'Admin', by: d.actorName, time: stamp(d.at), at: d.at })) };
   }
 
-  return { archive, restore, preview, remove, discard, recover, retiredNumbers, deletions };
+  return { archive, restore, preview, remove, recover, retiredNumbers, deletions };
 }
 
 module.exports = { ACTIVE, ARCHIVED, DELETED, createRetention };

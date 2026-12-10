@@ -19,6 +19,7 @@ const WorkflowCore = require('../../public/workflow-core.js');
 const TL = require('../../public/timeline-core.js');
 const ListFilter = require('../../public/list-filter.js');
 const DeadlineCore = require('../../public/deadline-core.js');
+const AttachmentRules = require('../../public/attachment-rules.js');
 const { HttpError, readJson, sendJson } = require('../http.cjs');
 const { missingSchema } = require('../schema.cjs');
 const { AttachmentError, createAttachments } = require('./attachments.cjs');
@@ -43,7 +44,7 @@ function createWorkspace({ db, policy, log = console, now = () => new Date(), re
   const TICKET_PATH = new RegExp(`^${base}\\/tickets\\/(JRC-\\d{1,9})$`);
   const FILE_PATH = new RegExp(`^${base}\\/attachments\\/([0-9a-f]{24})$`);
   const DOWNLOAD_PATH = new RegExp(`^${base}\\/attachments\\/([0-9a-f]{24})\\/download$`);
-  const RETENTION_PATH = new RegExp(`^${base}\\/tickets\\/(JRC-\\d{1,9})\\/(archive|restore|delete|discard|deletion-preview)$`);
+  const RETENTION_PATH = new RegExp(`^${base}\\/tickets\\/(JRC-\\d{1,9})\\/(archive|restore|delete|deletion-preview)$`);
   const stamp = stampIn(settings.timezone);
   const tickets = db.collection(names.tickets);
   const changes = db.collection(names.changes);
@@ -153,11 +154,11 @@ function createWorkspace({ db, policy, log = console, now = () => new Date(), re
     }
     if (!WorkflowCore.DEPARTMENTS.includes(raw.department)) throw new WorkflowCore.WorkflowError('invalid', 'Select a department from the list.');
     if (!WorkflowCore.CATEGORIES.includes(raw.category)) throw new WorkflowCore.WorkflowError('invalid', 'Select a request category from the list.');
-    if (!WorkflowCore.TYPES.includes(raw.type)) throw new WorkflowCore.WorkflowError('invalid', 'Choose a request type: Ticket or Project.');
+    if (!WorkflowCore.TYPES.includes(raw.type)) throw new WorkflowCore.WorkflowError('invalid', 'Choose a request type: Quick Support or New Project.');
     if (TL.day(raw.date) === null) throw new WorkflowCore.WorkflowError('invalid', 'Enter a valid requested target date.');
     if (String(raw.criteria || '').length > 5000) throw new WorkflowCore.WorkflowError('invalid', 'Acceptance criteria is too long (maximum 5000 characters).');
     // The requester is always the signed-in member, whatever the form says. Field order matches the request form.
-    const input = { title: String(raw.title || '').trim(), type: raw.type, name: actor.displayName || actor.email, department: raw.department, date: raw.date, category: raw.category, description: String(raw.description || '').trim(), criteria: String(raw.criteria || '').trim() };
+    const input = { title: String(raw.title || '').trim(), type: raw.type, name: actor.displayName || actor.email, department: raw.department, date: raw.date, category: raw.category, subcategory: String(raw.subcategory || '').trim(), description: String(raw.description || '').trim(), criteria: String(raw.criteria || '').trim() };
     const at = now();
     const prior = await tickets.findOne({ workspace: WORKSPACE, requestId: body.requestId });
     if (prior) {
@@ -165,6 +166,12 @@ function createWorkspace({ db, policy, log = console, now = () => new Date(), re
       return { created: prior.id, duplicate: true, tickets: [toClient(prior)] };
     }
     const claimed = await files.claim(actor, raw.attachments);
+    // Files on the request form are smaller than elsewhere (owner chat, 2026-12-10).
+    const large = claimed ? claimed.list.find(f => f.size > AttachmentRules.MAX_REQUEST_FILE_BYTES) : null;
+    if (large) {
+      await files.release(claimed);
+      throw new WorkflowCore.WorkflowError('invalid', `${large.name} is larger than ${AttachmentRules.MAX_REQUEST_FILE_BYTES / 1048576} MB. Files on a new request can be up to ${AttachmentRules.MAX_REQUEST_FILE_BYTES / 1048576} MB each.`);
+    }
     let result;
     try {
       result = await insertNew(tickets, 'JRC', policy.floors ? policy.floors.ticket : 1000, body.requestId, id => {
@@ -398,7 +405,7 @@ function createWorkspace({ db, policy, log = console, now = () => new Date(), re
   }
 
   const retention = policy.retention ? createRetention({
-    db, workspace: WORKSPACE, tickets, changes, notifications: names.notifications, outbox: policy.retention.outbox, files, canManage: policy.retention.canManage, owns: policy.retention.owns, recordEvent, log, now,
+    db, workspace: WORKSPACE, tickets, changes, notifications: names.notifications, outbox: policy.retention.outbox, files, canManage: policy.retention.canManage, recordEvent, log, now,
     helpers: { visibleTicket, settle, replaceIfCurrent, conflict, clone, entry, toClient, stamp, faults }
   }) : null;
 
@@ -438,7 +445,7 @@ function createWorkspace({ db, policy, log = console, now = () => new Date(), re
       const action = ACTION_PATH.exec(pathname), changeCreate = CHANGE_CREATE_PATH.exec(pathname);
       if (at('/tickets')) result = await createTicket(user, body);
       else if (changeCreate) result = await createChange(user, changeCreate[1], body);
-      else if (retentionMatch && retentionMatch[2] !== 'deletion-preview') result = await retention[{ archive: 'archive', restore: 'restore', delete: 'remove', discard: 'discard' }[retentionMatch[2]]](user, retentionMatch[1], body);
+      else if (retentionMatch && retentionMatch[2] !== 'deletion-preview') result = await retention[{ archive: 'archive', restore: 'restore', delete: 'remove' }[retentionMatch[2]]](user, retentionMatch[1], body);
       else if (action && action[1] === 'tickets' && action[2].startsWith('JRC-')) result = await ticketAction(user, action[2], body);
       else if (action && action[1] === 'changes' && action[2].startsWith('CR-')) result = await changeAction(user, action[2], body);
       else if (at('/reset') && policy.reset) result = await reset(user, body);

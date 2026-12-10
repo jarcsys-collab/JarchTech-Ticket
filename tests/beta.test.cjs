@@ -112,7 +112,7 @@ test('submission: validated, requester taken from the session, repeated submissi
   assert.equal((await post('/api/v1/beta/tickets', A, { view: 'Requestor', requestId: requestId(), input: newRequest({ title: '' }) })).status, 400);
   assert.equal((await post('/api/v1/beta/tickets', A, { view: 'Requestor', requestId: requestId(), input: newRequest({ date: '2026-02-30' }) })).status, 400);
   assert.equal((await post('/api/v1/beta/tickets', A, { view: 'Requestor', requestId: requestId(), input: newRequest({ description: 'x'.repeat(5001) }) })).status, 400);
-  assert.equal((await post('/api/v1/beta/tickets', A, { view: 'Requestor', requestId: requestId(), input: newRequest({ type: '' }) })).json.message, 'Choose a request type: Ticket or Project.', 'the request type is required');
+  assert.equal((await post('/api/v1/beta/tickets', A, { view: 'Requestor', requestId: requestId(), input: newRequest({ type: '' }) })).json.message, 'Choose a request type: Quick Support or New Project.', 'the request type is required');
   assert.equal((await post('/api/v1/beta/tickets', A, { view: 'Requestor', requestId: requestId(), input: newRequest({ type: 'Epic' }) })).status, 400);
   const id = requestId();
   const first = await post('/api/v1/beta/tickets', A, { view: 'Requestor', requestId: id, input: newRequest() });

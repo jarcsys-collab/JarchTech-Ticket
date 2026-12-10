@@ -122,7 +122,7 @@
   // ---- Attachments ----
   // Adds a file picker to a form. Files upload as soon as they are chosen, with progress and per-file errors.
   // Returns { ids, busy } for the form's submit handler. only: limit the allowed extensions (the server checks again).
-  function uploader(form, before, { label = 'Attachments (optional)', only = null, hint = R.SUMMARY } = {}) {
+  function uploader(form, before, { label = 'Attachments (optional)', only = null, hint = R.SUMMARY, maxBytes = R.MAX_FILE_BYTES } = {}) {
     const box = document.createElement('div');
     box.className = 'uploader';
     const inputId = 'files-' + Math.random().toString(36).slice(2);
@@ -160,7 +160,7 @@
     }
     input.onchange = () => {
       for (const file of input.files) {
-        let message = R.precheck(file.name, file.size);
+        let message = R.precheck(file.name, file.size, maxBytes);
         if (!message && only && !only.includes(R.extension(R.safeName(file.name)))) message = `${R.safeName(file.name) || file.name}: only ${only.map(x => x.toUpperCase()).join(' or ')} files can be attached here.`;
         if (!message && active().length >= R.MAX_PER_SUBMISSION) message = `${file.name}: attach up to ${R.MAX_PER_SUBMISSION} files at a time.`;
         const e = { file, name: R.safeName(file.name) || file.name, size: file.size, state: 'error', message };
@@ -183,19 +183,12 @@
     hint: `PDF or Word (DOCX), up to ${R.MAX_PER_SUBMISSION} files, ${R.MAX_FILE_BYTES / 1048576} MB each.`
   });
 
-  // New request form: optional attachments.
-  const baseNewRequest = $('#new-ticket').onclick;
-  $('#new-ticket').onclick = () => {
-    baseNewRequest();
-    const form = $('#request-form');
-    if (!form) return;
-    const files = uploader(form, form.querySelector('.actions'));
-    form.onsubmit = e => {
-      e.preventDefault();
-      if (files.busy()) return toast('Wait for the uploads to finish, or remove them.');
-      createRecord('ticket', null, { ...Object.fromEntries(new FormData(form)), attachments: files.ids() }, id => { close(); view = 'Tickets'; render(); toast(`${id} created successfully`); });
-    };
-  };
+  // New request page (request-page.js): optional attachments, up to 5 MB each (the server checks again).
+  window.requestFormExtras = (form, before) => uploader(form, before, {
+    label: 'File attachment (optional)',
+    maxBytes: R.MAX_REQUEST_FILE_BYTES,
+    hint: `Up to ${R.MAX_PER_SUBMISSION} files, ${R.MAX_REQUEST_FILE_BYTES / 1048576} MB each: PNG, JPEG, GIF, WebP, PDF, TXT, LOG, CSV, DOCX, XLSX, or PPTX.`
+  });
 
   // Ticket details: an attachments summary, attachments on comments (a comment can be files only), and evidence files.
   const baseDetail = detail;

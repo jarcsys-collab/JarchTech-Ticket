@@ -75,7 +75,8 @@ try {
   const shot = async name => { if (!SHOTS) return; const r = await cdp.send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(SHOTS, name), Buffer.from(r.data, 'base64')); };
   const loads = async action => { const l = cdp.event('Page.loadEventFired'); await action(); await l; await sleep(300); };
   const home = async () => { await loads(() => cdp.send('Page.navigate', { url: origin + '/' })); await waitFor(`!!window.JARC_SERVER && JARC_SERVER.ready && !document.querySelector('#records[aria-busy]')`); };
-  const openForm = async () => { await w(`document.querySelector('#overlay').hidden || close(); document.querySelector('#new-ticket').click(); true`); await waitFor(`!!document.querySelector('#request-form')`); await sleep(120); };
+  // The form is its own page: start from the list each time, so nothing typed earlier carries over.
+  const openForm = async () => { await home(); await w(`document.querySelector('#new-ticket').click(); true`); await waitFor(`!!document.querySelector('#request-form')`); await sleep(120); };
   const D = `document.querySelector('#request-form [name=department]')`, C = `document.querySelector('#request-form [name=category]')`;
   const listOf = el => `${el}.closest('.combo').querySelector('ul')`;
   const labels = el => `[...${listOf(el)}.querySelectorAll('[role=option]')].map(x=>x.textContent)`;
@@ -165,7 +166,7 @@ try {
   await key('PageDown');
   check('Page Down moves further', await w(activeText(D)) === 'SUPPLY CHAIN' || (await w(activeText(D))) === 'FINANCE');
   await key('Escape');
-  check('Esc closes the list but not the dialog', !await w(opened(D)) && await w(`!document.querySelector('#overlay').hidden && !!document.querySelector('#request-form')`));
+  check('Esc closes the list but not the page', !await w(opened(D)) && await w(`!document.querySelector('#request-page').hidden && !!document.querySelector('#request-form')`));
   check('and chooses nothing', await w(`${D}.value`) === '');
   await type('sup');
   await key('ArrowDown');
@@ -183,8 +184,7 @@ try {
   check('Tab on a highlighted choice takes it', !await w(opened(C)));
   await w(`${C}.value='';${C}.dispatchEvent(new Event('input',{bubbles:true}));${listOf(C)}.hidden=true;true`);
   await focusOn(C); await type('ecom'); await key('Escape');
-  check('the first Esc after typing keeps the dialog', await w(`!document.querySelector('#overlay').hidden`));
-  await w(`close();true`);
+  check('the first Esc after typing keeps the page', await w(`!document.querySelector('#request-page').hidden`));
 
   // A real submission, keyboard-chosen values reach the server exactly.
   await openForm();
@@ -192,7 +192,7 @@ try {
   await focusOn(D); await type('hr'); await key('Enter');
   await focusOn(C); await type('network'); await key('Enter');
   await w(`document.querySelector('#request-form').requestSubmit();true`);
-  await waitFor(`document.querySelector('#overlay').hidden`);
+  await waitFor(`document.querySelector('#request-page').hidden`);
   const saved = await db.collection('tickets').findOne({ title: 'Exact labels' });
   check('the request stores the exact labels and its separate type', saved && saved.department === 'HR & ADMIN' && saved.category === 'NETWORK, HARDWARE, & SOFTWARE SUPPORT' && saved.type === 'Project', JSON.stringify(saved && [saved.department, saved.category, saved.type]));
 
@@ -232,7 +232,7 @@ try {
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
   await home();
   await openForm();
-  const drawerFits = `document.querySelector('.drawer').scrollWidth-document.querySelector('.drawer').clientWidth<=1`;
+  const drawerFits = `document.querySelector('#request-page').scrollWidth-document.querySelector('#request-page').clientWidth<=1`;
   check('phone: the form fits, with no sideways scroll', await w(drawerFits) && await w(`document.documentElement.scrollWidth-document.documentElement.clientWidth<=1`));
   check('phone: the field matches the other fields on the form', await w(`getComputedStyle(${D}).fontSize===getComputedStyle(document.querySelector('#request-form [name=title]')).fontSize`));
   const tap = async sel => { const b = await w(`(()=>{const e=${sel};e.scrollIntoView({block:'nearest'});const r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()`); await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [b] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(250); };

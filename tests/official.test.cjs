@@ -797,6 +797,37 @@ test('attachments: type and content checks, safe names, cleanup, and the storage
   } finally { await small.shutdown(); }
 });
 
+test('the request form: a subcategory of the chosen category, and files up to 5 MB each', async () => {
+  const create = input => post(`${W}/tickets`, req, { requestId: `official-form-${++rid}-${Date.now()}`, input: { title: 'Form', type: 'Ticket', department: 'SYS', date: FUTURE, category: 'EXCEL', description: 'Form test.', ...input } });
+  const made = await create({ category: 'NETWORK, HARDWARE, & SOFTWARE SUPPORT', subcategory: 'LAPTOP RESET' });
+  assert.equal(made.status, 201, made.text);
+  assert.equal((await db.collection('tickets').findOne({ workspace: 'main', id: made.json.created })).subcategory, 'LAPTOP RESET');
+  assert.equal((await create({})).status, 201, 'the subcategory is optional');
+  for (const bad of [{ subcategory: 'LAPTOP RESET' }, { category: 'ECOM', subcategory: 'ERROR REPORT' }, { subcategory: 'Made up' }]) {
+    const r = await create(bad);
+    assert.equal(r.status, 400, JSON.stringify(bad));
+  }
+  const Rules = require('../public/attachment-rules.js');
+  const big = await upload(req, 'big.png', Buffer.concat([PNG, Buffer.alloc(Rules.MAX_REQUEST_FILE_BYTES)]));
+  assert.equal(big.status, 201, 'the upload itself allows up to 10 MB');
+  const refused = await create({ attachments: [big.json.attachment.id] });
+  assert.equal(refused.status, 400);
+  assert.match(refused.json.message, /big\.png is larger than 5 MB/);
+  assert.equal((await db.collection('attachments').findOne({ _id: new ObjectId(big.json.attachment.id) })).state, 'pending', 'released, so it can be used elsewhere');
+  const small = await upload(req, 'small.png');
+  assert.equal((await create({ attachments: [small.json.attachment.id] })).status, 201);
+});
+
+test('every account gets the ids of Admin accounts, so the next step can name the worker\'s role', async () => {
+  for (const [cookie, view] of [[req, 'Requestor'], [dev, 'Developer']]) {
+    const ws = await call(`${W}/workspace?view=${view}`, { cookie });
+    assert.equal(ws.status, 200, ws.text);
+    assert.ok(ws.json.adminIds.includes(adminId), view);
+    assert.ok(!ws.json.adminIds.includes(devId), 'a Developer is not listed');
+    assert.equal(ws.json.activeAdmins, undefined, 'the account flags stay Admin-only');
+  }
+});
+
 test('abuse limits answer 429 with a retry time, for each account separately', async () => {
   let clock = 1000;
   const limits = createLimits({ enabled: true, now: () => clock, rules: { write: { max: 2, windowMs: 1000 } } });

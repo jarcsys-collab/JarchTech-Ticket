@@ -1,5 +1,5 @@
-// The Requestor editing their own request until it is assigned, and deleting it until an Admin has reviewed it,
-// enforced on the server. Mock Entra and a temporary MongoDB only.
+// The Requestor editing their own request until it is assigned, enforced on the server. Only an Admin deletes a
+// request (owner decision, 2026-12-10). Mock Entra and a temporary MongoDB only.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const net = require('node:net');
@@ -71,12 +71,6 @@ const newRequest = async (cookie = REQ, overrides = {}) => {
 };
 const act = async (cookie, id, action, input = {}) => post(`${W}/tickets/${id}/actions`, cookie, { version: (await stored(id)).version, action, input });
 const edit = (cookie, id, changes) => act(cookie, id, 'edit-request', { ...REQUEST, ...changes });
-const discard = async (cookie, id, confirm = id) => post(`${W}/tickets/${id}/discard`, cookie, { version: (await stored(id)).version, confirm });
-const upload = async cookie => (await (await fetch(`http://127.0.0.1:${port}${W}/attachments`, { method: 'POST', headers: { Cookie: cookie, Origin: origin, 'Content-Type': 'application/octet-stream', 'X-File-Name': 'mistake.png' }, body: PNG })).json()).attachment;
-const fileIsGone = async id => {
-  const _id = new ObjectId(id);
-  return !(await db.collection('attachments').findOne({ _id })) && !(await db.collection('files.files').findOne({ _id }));
-};
 
 test('the Requestor edits their own request before it is assigned; the change is recorded and Admins are told', async () => {
   const id = await newRequest();
@@ -93,7 +87,7 @@ test('the Requestor edits their own request before it is assigned; the change is
   assert.equal(note.inbox, 'admins');
 
   assert.equal((await edit(REQ, id, { title: 'Better summary', type: 'Project', date: '2030-07-15', category: 'POWERBI', description: 'Clearer description', criteria: '' })).json.message, 'Nothing was changed.');
-  for (const [bad, message] of [[{ title: '' }, /summary is required/], [{ department: 'Somewhere' }, /department/], [{ category: 'Other' }, /category/], [{ type: 'Task' }, /Ticket or Project/], [{ date: '2030-02-31' }, /target date/], [{ description: ' ' }, /description is required/]]) {
+  for (const [bad, message] of [[{ title: '' }, /summary is required/], [{ department: 'Somewhere' }, /department/], [{ category: 'Other' }, /category/], [{ type: 'Task' }, /Quick Support or New Project/], [{ date: '2030-02-31' }, /target date/], [{ description: ' ' }, /description is required/]]) {
     const r = await edit(REQ, id, bad);
     assert.equal(r.status, 400, JSON.stringify(bad)); assert.match(r.json.message, message);
   }
@@ -107,6 +101,23 @@ test('a value from an earlier list is kept while unchanged, but cannot be newly 
   assert.equal((await stored(id)).department, 'Operations');
   const other = await newRequest();
   assert.equal((await edit(REQ, other, { department: 'Operations' })).status, 400);
+});
+
+test('the subcategory belongs to the category, and an earlier one stays while unchanged', async () => {
+  const id = await newRequest(REQ, { category: 'MONDAY', subcategory: 'EXTRACTION' });
+  assert.equal((await stored(id)).subcategory, 'EXTRACTION');
+  assert.equal((await edit(REQ, id, { category: 'EXCEL', subcategory: 'EXTRACTION' })).status, 400, 'not an Excel subcategory');
+  assert.equal((await edit(REQ, id, { category: 'ECOM', subcategory: 'NEW PROJECT' })).status, 400, 'ECOM has none');
+  const moved = await edit(REQ, id, { category: 'EXCEL', subcategory: 'CHANGE REQUEST' });
+  assert.equal(moved.status, 200, moved.text);
+  assert.deepEqual([(await stored(id)).category, (await stored(id)).subcategory], ['EXCEL', 'CHANGE REQUEST']);
+  assert.match((await stored(id)).history.at(-1).text, /category, subcategory/);
+  await db.collection('tickets').updateOne({ workspace: 'main', id }, { $set: { subcategory: 'OLD NAME' } });
+  assert.equal((await edit(REQ, id, { category: 'EXCEL', subcategory: 'OLD NAME', title: 'Kept subcategory' })).status, 200);
+  assert.equal((await stored(id)).subcategory, 'OLD NAME');
+  assert.equal((await edit(REQ, id, { category: 'POWERBI', subcategory: 'OLD NAME' })).status, 400, 'not with another category');
+  assert.equal((await edit(REQ, id, { category: 'EXCEL', title: 'Cleared' })).status, 200);
+  assert.equal((await stored(id)).subcategory, '', 'choosing none clears it');
 });
 
 test('only the Requestor edits, and only until the request is assigned', async () => {
@@ -129,62 +140,22 @@ test('only the Requestor edits, and only until the request is assigned', async (
   assert.equal((await stored(own)).history.at(-1).capacity, 'Requestor');
 });
 
-test('the Requestor deletes their own request before review, with an audit entry and its files', async () => {
-  const file = await upload(REQ);
-  const res = await post(`${W}/tickets`, REQ, { requestId: `edit-${++rid}-${Date.now()}`, input: { ...REQUEST, attachments: [file.id] } });
-  assert.equal(res.status, 201, JSON.stringify(res.json));
-  const id = res.json.created;
-
-  assert.equal((await discard(OTHER, id)).status, 404, 'another Requestor cannot see it');
-  const byAdmin = await discard(ADMIN, id);
-  assert.equal(byAdmin.status, 403, 'an Admin who is not its Requestor uses Delete permanently instead');
-  const wrong = await discard(REQ, id, 'JRC-1');
-  assert.equal(wrong.status, 400);
-  assert.equal((await post(`${W}/tickets/${id}/discard`, REQ, { version: 0, confirm: id })).status, 409, 'a stale screen is refused');
+test('a Requestor cannot delete their own request: they cancel it instead, and only an Admin deletes', async () => {
+  const id = await newRequest();
+  for (const who of [REQ, ADMIN]) {
+    const res = await post(`${W}/tickets/${id}/discard`, who, { version: (await stored(id)).version, confirm: id });
+    assert.equal(res.status, 404, 'the Requestor delete is gone');
+  }
   assert.ok(await stored(id), 'still there');
-
-  const done = await discard(REQ, id);
-  assert.equal(done.status, 200, JSON.stringify(done.json));
-  assert.equal(done.json.deleted, id);
-  assert.equal(await stored(id), null);
-  assert.equal((await details(REQ, id)).status, 404);
-  assert.equal(await db.collection('notifications').countDocuments({ workspace: 'main', ticket: id }), 0, 'no orphaned notifications');
-  assert.ok(await fileIsGone(file.id), 'its attachment is removed');
-
-  const e = await db.collection('events').findOne({ type: 'request.deleted', ticket: id });
-  assert.deepEqual([String(e.actorId), e.deletedAs, e.requestStatus], [reqId, 'Requestor', 'Submitted']);
-  assert.doesNotMatch(JSON.stringify(e), /Original|mistake\.png/);
-  const log = (await call(`${W}/deletions`, { cookie: ADMIN })).json.items;
-  assert.deepEqual([log[0].ticket, log[0].as, log[0].by], [id, 'Requestor', 'Person 3']);
-  assert.equal((await call(`${W}/deletions`, { cookie: REQ })).status, 403, 'the log stays Admin-only');
-
-  const next = await newRequest();
-  assert.ok(Number(next.split('-')[1]) > Number(id.split('-')[1]), 'the ID is never reused');
+  assert.equal((await act(REQ, id, 'reason', { status: 'Cancelled', reason: 'Raised by mistake.' })).status, 200, 'the Requestor cancels it');
+  assert.equal((await stored(id)).status, 'Cancelled');
 });
 
-test('once an Admin has reviewed it, the Requestor cancels instead of deleting', async () => {
-  const reviewed = await newRequest();
-  assert.equal((await act(ADMIN, reviewed, 'status', { status: 'Under review' })).status, 200);
-  const res = await discard(REQ, reviewed);
-  assert.equal(res.status, 409); assert.match(res.json.message, /Cancel it instead/);
-  assert.ok(await stored(reviewed));
-
-  const assigned = await newRequest();
-  assert.equal((await act(ADMIN, assigned, 'assign', { dev: devId, priority: 'Low' })).status, 200);
-  assert.equal((await discard(REQ, assigned)).status, 409);
-  assert.equal((await discard(DEV, assigned)).status, 403, 'the worker cannot delete it');
-
-  const archivedOwn = await newRequest(ADMIN);
-  assert.equal((await discard(ADMIN, archivedOwn)).status, 200, 'an Admin deletes their own unreviewed request as its Requestor');
-});
-
-test('the rules themselves: editable until assigned, deletable only while Submitted', () => {
+test('the rules themselves: editable until assigned', () => {
   const base = { status: 'Submitted', dev: '', tasks: [] };
   assert.equal(WorkflowCore.editable(base), true);
-  assert.equal(WorkflowCore.deletable(base), true);
   for (const status of ['Under review', 'Waiting for information', 'On hold']) {
     assert.equal(WorkflowCore.editable({ ...base, status }), true, status);
-    assert.equal(WorkflowCore.deletable({ ...base, status }), false, status);
   }
   assert.equal(WorkflowCore.editable({ ...base, status: 'On hold', dev: 'Someone' }), false, 'held after assignment');
   for (const status of ['Assigned', 'Cancelled', 'Rejected', 'Closed']) assert.equal(WorkflowCore.editable({ ...base, status }), false, status);

@@ -3,6 +3,8 @@
 (function (root) {
   const MB = 1024 * 1024;
   const MAX_FILE_BYTES = 10 * MB;
+  // Each file attached on the new request form (owner chat, 2026-12-10). Comments, evidence, and handover keep 10 MB.
+  const MAX_REQUEST_FILE_BYTES = 5 * MB;
   const MAX_PER_SUBMISSION = 5;
   const NAME_MAX = 120;
   // Extension -> served type and content check. Anything else (including SVG, HTML, scripts, executables,
@@ -43,12 +45,12 @@
     return m ? m[1].toLowerCase() : '';
   }
   // Early check of a chosen file (name and size). Returns an error message or ''.
-  function precheck(name, size) {
+  function precheck(name, size, max = MAX_FILE_BYTES) {
     const safe = safeName(name);
     if (!safe) return 'This file name cannot be used. Rename the file and try again.';
     if (!TYPES[extension(safe)]) return `${safe}: this file type is not allowed. ${SUMMARY}`;
     if (!size) return `${safe} is empty.`;
-    if (size > MAX_FILE_BYTES) return `${safe} is larger than ${MAX_FILE_BYTES / MB} MB.`;
+    if (size > max) return `${safe} is larger than ${max / MB} MB.`;
     return '';
   }
   function formatSize(bytes) {
@@ -57,7 +59,7 @@
     return `${(bytes / MB).toFixed(1)} MB`;
   }
 
-  const api = { MAX_FILE_BYTES, MAX_PER_SUBMISSION, NAME_MAX, TYPES, EXTENSIONS, ACCEPT, SUMMARY, safeName, extension, precheck, formatSize };
+  const api = { MAX_FILE_BYTES, MAX_REQUEST_FILE_BYTES, MAX_PER_SUBMISSION, NAME_MAX, TYPES, EXTENSIONS, ACCEPT, SUMMARY, safeName, extension, precheck, formatSize };
   if (typeof module !== 'undefined') module.exports = api;
   else root.AttachmentRules = api;
 })(typeof window !== 'undefined' ? window : globalThis);

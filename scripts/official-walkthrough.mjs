@@ -146,7 +146,7 @@ try {
   // Fills and sends the new request form as a person would.
   const submitRequest = async (P, title, type) => {
     await P.do(`__w.click('#new-ticket')`);
-    await P.do(`__w.set('#request-form [name=title]',${JSON.stringify(title)});__w.set('#request-form [name=date]','2030-06-30');__w.set('#request-form [name=type]',${JSON.stringify(type)});__w.set('#request-form [name=description]','Needs doing.');__w.set('#request-form [name=criteria]','It works.');__w.submit('#request-form')`);
+    await P.do(`__w.set('#request-form [name=title]',${JSON.stringify(title)});__w.set('#request-form [name=date]','2030-06-30');__w.set('#request-form [name=type]',${JSON.stringify(type)});__w.set('#request-form [name=description]','Needs doing.');__w.submit('#request-form')`);
     await waitFor(P, `document.querySelector('#overlay').hidden`);
     const doc = await tickets.findOne({ title });
     return doc && doc.id;

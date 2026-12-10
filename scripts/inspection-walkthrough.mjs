@@ -157,8 +157,8 @@ try {
     // ---------- 1: Requestor submission and progress ----------
     flow = 1;
     await w(`__w.click('#new-ticket'); true`); await sleep(200);
-    check('request form keeps all current fields, with the sample requestor identity (editable in inspection)', await w(`['title','name','type','department','date','category','description','criteria'].every(n=>!!document.querySelector('#request-form [name='+n+']')) && document.querySelector('[name=name]').value==='Adriane Venzon' && !document.querySelector('[name=name]').readOnly`));
-    await w(`__w.set('[name=title]','Inspection request');__w.set('[name=type]','Project');__w.set('[name=date]','2026-12-15');__w.set('[name=description]','Need a sample feature.');__w.set('[name=criteria]','Sample checks pass.');__w.submit('#request-form');true`);
+    check('the request form page has the owner\'s fields, with the sample requestor identity (not editable)', await w(`['title','name','type','department','date','category','subcategory','description'].every(n=>!!document.querySelector('#request-form [name='+n+']')) && !document.querySelector('#request-form [name=criteria]') && document.querySelector('[name=name]').value==='Adriane Venzon' && document.querySelector('[name=name]').readOnly`));
+    await w(`__w.set('[name=title]','Inspection request');__w.set('[name=type]','Project');__w.set('[name=date]','2026-12-15');__w.set('[name=description]','Need a sample feature.');__w.submit('#request-form');true`);
     check('submission creates JRC-1043 as Submitted with a confirmation', await w(`__w.toast().includes('JRC-1043') && __w.ticket('JRC-1043').status==='Submitted' && __w.ticket('JRC-1043').priority==='Medium'`), await w(`__w.toast()`));
     check('the Requestor list shows only the requestor\’s own tickets, including the new one', await w(`!!document.querySelector('[data-id="JRC-1043"]') && document.querySelectorAll('#records [data-id]').length===__w.data().tickets.filter(t=>t.name==='Adriane Venzon').length`));
     check('progress is tracked from tasks (JRC-1042 shows 50%)', await w(`document.querySelector('tr[data-id="JRC-1042"]').textContent.includes('50%')`));
