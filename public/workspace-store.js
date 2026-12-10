@@ -68,6 +68,7 @@
     api.cannotWork = data.cannotWork || [];
     api.disabled = data.disabled || [];
     api.activeAdmins = data.activeAdmins || [];
+    api.adminIds = data.adminIds || [];
   }
   async function load() {
     status = 'loading';
@@ -138,6 +139,7 @@
     developers: [], // My workspace: active Developers (and, for an Admin, themselves): assignees and task owners
     cannotWork: [], // Admins only: accounts that cannot act as the worker any more
     disabled: [], // Admins only: disabled accounts
+    adminIds: [], // every account: ids of Admin accounts, to name a worker's role (Admin or Developer)
     activeAdmins: [], // Admins only: active Admin accounts (one who is both Requestor and worker completes their own request)
     // Switches workspace for this browser and reloads, so each page load works in exactly one workspace.
     switchTo(next) {
@@ -197,7 +199,6 @@
     restore: t => send(`${BASE}/tickets/${encodeURIComponent(t.id)}/restore`, { version: t.version }, conflictRefresh),
     deleteRequest: ({ id, version, confirm }) => send(`${BASE}/tickets/${encodeURIComponent(id)}/delete`, { version, confirm }, conflictRefresh),
     // The Requestor's own request before any Admin has reviewed it (the server checks).
-    discard: t => send(`${BASE}/tickets/${encodeURIComponent(t.id)}/discard`, { version: t.version, confirm: t.id }, conflictRefresh),
     deletionPreview: id => read(`${BASE}/tickets/${encodeURIComponent(id)}/deletion-preview`),
     deletions: () => read(`${BASE}/deletions`),
     async create({ kind, ticketId, ticketVersion, input, view: v }) {

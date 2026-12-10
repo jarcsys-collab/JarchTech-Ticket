@@ -71,7 +71,7 @@ function createWork({ db, log = console, now = () => new Date(), recordEvent = a
     addressing: accounts,
     visible: async user => visibility(user),
     canSee: async (user, t) => admin(user) || (!t.archived && (assigned(user, t) || owns(user, t))),
-    retention: { canManage: admin, owns, outbox: 'email_outbox' },
+    retention: { canManage: admin, outbox: 'email_outbox' },
     async contexts(user, ticket) {
       const people = await assignees(user);
       const gone = admin(user) && await requesterGone(ticket);
@@ -102,7 +102,8 @@ function createWork({ db, log = console, now = () => new Date(), recordEvent = a
       return out;
     },
     creationView: () => 'Requestor',
-    extras: async user => ({ developers: await assignees(user), ...await accountFlags(user) }),
+    // adminIds: for every account, so the next step can say whether the worker is an Admin or a Developer.
+    extras: async user => ({ developers: await assignees(user), ...await accountFlags(user), adminIds: (await users.find({ role: 'Admin' }, { projection: { _id: 1 } }).toArray()).map(u => String(u._id)) }),
     async routes(req, res, pathname, user, url) {
       const read = ['GET', 'HEAD'].includes(req.method);
       if (pathname === '/api/v1/work/people' && read) { sendJson(req, res, 200, await policy.extras(user)); return true; }

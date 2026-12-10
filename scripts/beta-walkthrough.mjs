@@ -168,7 +168,7 @@ try {
     const as = async (P, r, id) => { await P.do(`__w.esc();__w.view('${r}')`); if (id) await P.do(`__w.open('${id}')`); };
     await P1.w(`__w.click('#new-ticket'); true`); await sleep(200);
     check('request form: requester name comes from the signed-in profile (read-only), with a required request type', await P1.w(`__w.el('[name=name]').value==='Member One' && __w.el('[name=name]').readOnly && __w.el('[name=type]').required && [...__w.el('[name=type]').options].map(o=>o.value).join()===',Ticket,Project'`));
-    await P1.do(`__w.set('[name=title]','Beta shared request');__w.set('[name=date]','2026-12-15');__w.set('[name=description]','Need shared data.');__w.set('[name=criteria]','Visible to everyone.');__w.submit('#request-form')`);
+    await P1.do(`__w.set('[name=title]','Beta shared request');__w.set('[name=date]','2026-12-15');__w.set('[name=description]','Need shared data.');__w.submit('#request-form')`);
     check('a request without a type is not submitted', await P1.w(`__w.ticket('JRC-1043').then(t=>!t)`));
     await P1.do(`__w.set('[name=type]','Project');__w.submit('#request-form')`);
     check('Requestor submits a Project; stored on the server with actor, view, type, and its separate category', await P1.w(`__w.ticket('JRC-1043').then(t=>!!t&&t.status==='Submitted'&&t.type==='Project'&&t.category==='MONDAY'&&t.requester.name==='Member One'&&t.history[0].actor==='Member One'&&t.history[0].view==='Requestor')`) && await P1.w(`__w.toast().includes('JRC-1043 created')`));

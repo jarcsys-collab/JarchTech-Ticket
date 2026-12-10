@@ -234,7 +234,7 @@ try {
   check('A2 navigation is Tickets + Projects only', await w(`JSON.stringify([...document.querySelectorAll('#nav button')].map(b=>b.textContent.replace(/[0-9▤▦]/g,'').trim()))==='["Tickets received","Projects"]'`));
   check('A3 sample project tasks carry illustrative demo dates', await w(`__w.ticket('JRC-1042').tasks.every(t=>t.scheduleSource==='demo'&&t.start)`));
 
-  await w(`__w.role('Requestor');__w.click('#new-ticket');__w.set('[name=title]','Walkthrough request');__w.set('[name=type]','Project');__w.set('[name=date]','2026-12-15');__w.set('[name=description]','Need a walkthrough feature.');__w.set('[name=criteria]','Walkthrough passes.');__w.submit('#request-form');true`);
+  await w(`__w.role('Requestor');__w.click('#new-ticket');__w.set('[name=title]','Walkthrough request');__w.set('[name=type]','Project');__w.set('[name=date]','2026-12-15');__w.set('[name=description]','Need a walkthrough feature.');__w.submit('#request-form');true`);
   check('A4 requestor submits ticket JRC-1043', await w(`__w.toast().includes('JRC-1043') && __w.ticket('JRC-1043').status==='Submitted'`), await w(`__w.toast()`));
   check('A5 requestor list shows own tickets only', await w(`document.querySelectorAll('#records [data-id]').length===__w.store().tickets.filter(t=>t.name==='Adriane Venzon').length`));
 

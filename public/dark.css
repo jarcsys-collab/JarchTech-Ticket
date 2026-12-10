@@ -226,3 +226,7 @@ html[data-theme=dark] #manage-users[aria-current=page]{background:var(--d-teal-s
 html[data-theme=dark] .date-filter{color:var(--d-muted)}html[data-theme=dark] .date-filter input{background:var(--d-input);border-color:var(--d-line);color:var(--d-text)}
 html[data-theme=dark] .users-table tr.picked td{background:var(--d-hover)}html[data-theme=dark] .bulk-bar{background:var(--d-teal-soft);border-color:var(--d-teal-line);color:var(--d-text)}
 html[data-theme=dark] .invite-row{border-color:var(--d-line-soft)}html[data-theme=dark] .invite-error{color:var(--d-red-text)}html[data-theme=dark] .success-note{color:#a6e3e3}
+html[data-theme=dark] .request-page-form input[readonly]{background:var(--d-raised);color:var(--d-muted)}html[data-theme=dark] .request-type-help{color:var(--d-muted)}
+html[data-theme=dark] .subcategory-notes{background:var(--d-surface);border-color:var(--d-line);border-left-color:var(--teal)}html[data-theme=dark] .subcategory-notes h3{color:var(--d-muted)}
+html[data-theme=dark] .subcategory-notes .note-warn,html[data-theme=dark] .subcategory-notes .note-warn-inline{color:var(--d-red-text)}
+html[data-theme=dark] .detail-meta .subcategory{color:var(--d-muted)}

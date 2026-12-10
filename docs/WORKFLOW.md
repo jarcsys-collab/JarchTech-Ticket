@@ -16,15 +16,28 @@ Both are required on a new request, chosen from a searchable list, with nothing 
 
 - **Departments:** LEGAL · SALES · BUSINESS DEVELOPMENT · LEARNING · SUPPLY CHAIN · FINANCE · JARCET · SYS · HR & ADMIN · REGULATORY · COMMUNICATIONS · OOP
 - **Request categories:** NETWORK, HARDWARE, & SOFTWARE SUPPORT · MONDAY · POWERBI · EXCEL · BUSINESS CENTRAL · ECOM · SUPPORT FOR DISTRIBUTOR
+- **Subcategories** (optional; owner chat, 2026-12-10), each with the instructions shown on the form:
+  - NETWORK, HARDWARE, & SOFTWARE SUPPORT: EMAIL TRACE · HARDWARE / SOFTWARE ISSUE · HARDWARE INSTALLATION · PASSWORD RESET · SOFTWARE REQUEST / INSTALLATION · PRINTER OR SCANNER CONNECTION / ISSUE · USER ACCESS / REMOVAL · LAPTOP RESET
+  - MONDAY: USER ACCESS / REMOVAL · AUTOMATION MODIFICATION · BOARD MODIFICATION / CHANGE REQUEST · EXTRACTION · NEW BOARD / PROJECT
+  - POWERBI: NEW PROJECT · CHANGE REQUEST · REFRESH
+  - EXCEL: NEW PROJECT · CHANGE REQUEST
+  - BUSINESS CENTRAL: ERROR REPORT
+  - ECOM and SUPPORT FOR DISTRIBUTOR: none yet.
+
+  A subcategory must belong to the request's category. Edit request keeps an earlier subcategory while the category is unchanged.
+
+## The request form
+
+**＋ New request** opens the form as its own page (address `#new-request`), in this order: Request summary; Requested target date; Requestor name (from the account, not editable) beside Department; a short explanation of the two types; Request type (**Quick Support** or **New Project**); Request category beside its Subcategory, with that subcategory's instructions under them; Request description; and, when signed in, File attachment (up to 5 files, **5 MB each** on this form; comments, evidence, and handover documents keep 10 MB). Acceptance criteria is no longer asked on the form; a Project records its acceptance criteria in the requirements agreement.
 
 Older requests keep their original values: nothing renames or reclassifies them. Those values stay readable, can be filtered on (under "Earlier values" when a record you can see has one), and never stop an unrelated update. They are not offered for new requests.
 
 ## Request types
 
-Chosen on the request form, separate from the request category. An Admin can change it until planning is agreed.
+Chosen on the request form, separate from the request category. An Admin can change it until planning is agreed. The form calls them **Quick Support** and **New Project**; the rest of the app still says Ticket and Project.
 
-- **Ticket:** simple work. No mandatory meeting, Gantt chart, or project.
-- **Project:** a mandatory requirements meeting and project planning before development.
+- **Ticket (Quick Support):** simple work. No mandatory meeting, Gantt chart, or project.
+- **Project (New Project):** a mandatory requirements meeting and project planning before development.
 
 ## Shared completion process
 
@@ -56,9 +69,9 @@ The progress bar in lists, details, and the project timeline shows the stage a r
 
 Owner decision, 2026-12-07. The server checks the account, the state, and the version on every action.
 
-- **Edit request** (in request details, for its Requestor): the summary, type, department, requested target date, category, description, and acceptance criteria can be changed until the request is assigned (Submitted, Under review, Waiting for information, or On hold before assignment). The activity records which fields changed, and Admins are notified. A department or category from an earlier list is kept while unchanged. After assignment, add details in a comment; a Project's agreed requirements change only through a scope change.
-- **Delete request** (for its Requestor): only while it is still Submitted, before any Admin has reviewed or assigned it, for a mistake or a duplicate. The request, its activity, notifications, and files are removed, the same way as an Admin's deletion, and the same minimal audit entry stays in the Deletion log, marked as deleted by its Requestor. The ID is never used again. Once reviewed, the Requestor uses **Cancel request** instead, which keeps the record. The beta simulation offers edit but not delete.
-- An Admin who is the Requestor of a request edits or deletes it the same way, as its Requestor.
+- **Edit request** (under **Other actions**, beside **Cancel request**, for its Requestor): the summary, type, department, requested target date, category, description, and acceptance criteria can be changed until the request is assigned (Submitted, Under review, Waiting for information, or On hold before assignment). The activity records which fields changed, and Admins are notified. A department or category from an earlier list is kept while unchanged. After assignment, add details in a comment; a Project's agreed requirements change only through a scope change.
+- **No delete for Requestors** (owner decision, 2026-12-10): a Requestor withdraws a request with **Cancel request**, which keeps the record. Only an Admin deletes a request permanently. Deletion log entries made before this change may still say they were deleted by the Requestor.
+- An Admin who is the Requestor of a request edits it the same way, as its Requestor.
 
 ## Archiving and permanent deletion
 

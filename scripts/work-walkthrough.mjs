@@ -162,7 +162,7 @@ try {
     await reload(P2);
     await P2.w(`__w.click('#new-ticket');true`);
     await P2.w(`__w.set('#request-form [name=title]','WORK-WT payroll export');__w.set('#request-form [name=type]','Project');__w.set('#request-form [name=department]','FINANCE');__w.set('#request-form [name=date]','${DeadlineCore.addDays(today, 30)}');__w.set('#request-form [name=description]','WORK-WT owned by Rita.');true`);
-    check('the request form asks for a request type and a requested target date', await P2.w(`__w.text().includes('Requested target date') && __w.text().includes('Request type')`));
+    check('the request form page asks for a request type (Quick Support or New Project) and a requested target date', await P2.w(`(t=>t.includes('Requested target date') && t.includes('Request type') && t.includes('Quick Support') && t.includes('New Project'))(document.querySelector('#request-page').textContent)`));
     await P2.do(`__w.submit('#request-form')`);
     ticketId = await P2.w(`fetch('/api/v1/work/search?q=WORK-WT').then(r=>r.json()).then(d=>d.items[0]?.id||'')`);
     check('the request is saved to My workspace, owned by the signed-in person', /^JRC-2\d{3}$/.test(ticketId) && await P2.w(`fetch('/api/v1/work/tickets/${ticketId}').then(r=>r.json()).then(d=>d.tickets[0].name==='Rita Requestor'&&d.tickets[0].type==='Project')`), ticketId);

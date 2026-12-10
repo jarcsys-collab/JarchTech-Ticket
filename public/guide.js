@@ -37,6 +37,13 @@ function whoActs(step, t) {
   if (step.party === 'requestor') return step.independent ? `An Admin other than the worker (independent review, because ${independentReason(t)})` : `${t.name} (Requestor)`;
   return 'An Admin';
 }
+// The assigned worker and their role, and the request type in the form's words, for the next-step panel (owner chat,
+// 2026-12-10). My workspace sends every account the ids of Admin accounts; anyone else assigned is a Developer.
+function workerRole(t) {
+  const admin = accounts ? (server.adminIds || []).includes(t.devId) : t.dev === WorkflowCore.SIM_ADMIN;
+  return admin ? 'Admin' : 'Developer';
+}
+const assignedText = t => (t.dev ? `${t.dev} (${workerRole(t)})` : 'Not assigned yet');
 // Simulated modes only: which view takes the step (never offered in My workspace).
 function handoffView(step, t) {
   if (accounts) return null;
@@ -133,7 +140,8 @@ function nextStepPanel(t, step) {
   return `<section class="next-step ${mine ? 'mine' : 'waiting'}" id="next-step" data-guide-view="${esc(role)}" aria-labelledby="ns-title">
     <p class="ns-eyebrow">${mine ? 'Next step · your action' : 'Next step · waiting for someone else'}</p>
     <h3 id="ns-title" tabindex="-1">${esc(step.title)}</h3>
-    <p class="ns-who"><b>Who:</b> ${esc(who)}</p>
+    ${step.party === 'worker' && !mine ? `<p class="ns-who"><b>Assigned to:</b> ${esc(assignedText(t))}</p>` : `<p class="ns-who"><b>Who:</b> ${esc(who)}</p><p class="ns-meta"><b>Assigned to:</b> ${esc(assignedText(t))}</p>`}
+    <p class="ns-meta"><b>Ticket type:</b> ${esc(WorkflowCore.TYPE_LABELS[WorkflowCore.typeOf(t)])}</p>
     <p class="ns-why">${esc(step.explain)}</p>
     ${mine ? '' : '<p class="ns-wait">Nothing is needed from you right now.</p>'}
     ${primary || showMeButton ? `<div class="actions">${primary}${showMeButton}</div>` : ''}
@@ -315,8 +323,8 @@ function enhanceForms(root) {
     if (required && !form.querySelector('.form-note')) form.insertAdjacentHTML('afterbegin', '<p class="form-note"><span aria-hidden="true">*</span> marks a required field.</p>');
   }
 }
-function installGuidedForms() {
-  const host = $('#dialog-content');
+// host: the dialog, or a page that holds a form (request-page.js).
+function installGuidedForms(host = $('#dialog-content')) {
   host.addEventListener('submit', e => {
     const form = e.target;
     if (!form.matches || !form.matches('form[data-guided]')) return;
