@@ -100,6 +100,10 @@ For the beta, the app registration's enterprise application must have **Assignme
 - `Requestor`, `Admin` and `Developer` are stored on the server and read on every request.
 - Any role in the browser (query string, header, cookie, or devtools) is ignored by the server.
 - In signed-in mode the Demo role selector is hidden. The header shows the signed-in name, role, and **Sign out**; Admins also get a **Users** button for invitations, role changes, and disabling access.
+- **Users pages (Admins):** the Users button opens three pages in the main area, each with its own address (`#users`, `#account-changes`, `#invite`), and **Back to requests** returns to the list. They are not sidebar entries.
+  - **Users:** search by name or email, filter by role and by access, sort (name, role, access, last sign-in, open assigned work), and select several people with the checkboxes to change their role, turn off access, or restore it in one confirmed step. Each change is still checked on the server one by one, and any that is refused (for example the last active Admin) is reported by name. Email delivery status is at the bottom.
+  - **Account changes:** invitations, first sign-ins, and role and access changes with who made them; search by name, filter by what happened, a From and To date range (whole days, in the browser's time zone), and newest or oldest first. It loads up to 500 changes in the chosen range (`GET /api/v1/users/activity?limit=&from=&to=`).
+  - **Invite people:** several people at once (up to 20), each with a work email, optional display name, and role, or a pasted list of addresses. **Send invite** saves each invitation; one that is refused (an address that already has an account, say) stays in the list with the reason. No email is sent yet.
 - Nobody can change their own role or access, and the last active Admin cannot be removed.
 - The sign-in page says only "Use your company Microsoft account to sign in." (invite-only adds that access is by invitation).
 - **Requestor welcome:** after signing in, a Requestor sees a pop-up: they are a regular user, and for other roles or permissions they submit a ticket and an Admin will contact them. It shows once per browser session until they tick **Don't show this message again**, which that browser keeps for their account. Developers and Admins don't see it, and it changes no access (`public/auth-client.js`).
@@ -435,7 +439,7 @@ It never contacts Microsoft or Atlas and never reads `.env`. Ports are chosen au
 - the pre-filled, read-only Requestor name
 - that a Requestor cannot use the admin API
 - sign-out
-- the Admin Users screen: invite, revoke, and role change; the sign-in card centered on desktop and phone
+- the Admin Users pages: invite, revoke, and role change; the sign-in card centered on desktop and phone
 - a second scenario with `ACCESS_POLICY=tenant-members` (beta): a member joins as Requestor, Admin claims are ignored, guests, personal accounts, other tenants and disabled members are refused, an invited Developer keeps the role, and the Users screen explains the policy
 
 Ports are chosen automatically. It uses a temporary browser profile and cleans up after success, failure, or Ctrl+C. Set `AUTH_CHECK_SCREENSHOTS` to a folder (for example `tmp/auth`) to save screenshots. It is not part of `npm test` or GitHub Actions.
@@ -480,7 +484,8 @@ Browser scripts are classic scripts that share top-level names, so `index.html` 
 | `server/auth/oidc.cjs` | Microsoft Entra OpenID Connect (code flow with PKCE, state, nonce, and ID token signature checks) via `openid-client` |
 | `server/auth/store.cjs` | Admission rules, invitations, role changes, server-side sessions, and the audit log |
 | `server/auth/pages.cjs`, `server/auth/tokens.cjs` | Sign-in, access-denied, signed-out, and error pages; random tokens and the encrypted sign-in flow cookie |
-| `public/auth-client.js` | Signed-in mode only: header name and role, Settings (appearance and email), Sign out, the Admin Users screen, and the inspection controls and banner |
+| `public/auth-client.js` | Signed-in mode only: header name and role, Settings (appearance and email), Sign out, the Requestor welcome, and the inspection controls and banner |
+| `public/users-admin.js` | Signed-in mode, real Admins only: the Users, Account changes, and Invite people pages, and email delivery status |
 | `public/completion.js` | Ticket details: requirements agreement (versions, confirmations), completion evidence, the two completion confirmations, corrections, and the closure gate |
 | `public/request-edit.js` | Ticket details: Edit request (until assigned) and Delete request (until reviewed) for the request's own Requestor |
 | `public/inspection.js` | Beta inspection mode (sent only when `INSPECTION_MODE=enabled`): preview view, isolated sample-data storage, exit, and reset |

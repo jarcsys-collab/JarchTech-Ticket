@@ -9,7 +9,7 @@
   if (!me) return;
   const ROLES = ['Requestor', 'Developer', 'Admin'];
   const ERRORS = {
-    'invalid-email': 'Enter a valid work email address.', 'invalid-role': 'Choose a role.', 'already-exists': 'That email address already has an account or invitation.',
+    'invalid-query': 'Those filters could not be applied. Check the dates.', 'invalid-email': 'Enter a valid work email address.', 'invalid-role': 'Choose a role.', 'already-exists': 'That email address already has an account or invitation.',
     'cannot-change-self': 'You cannot change your own role or access.', 'last-admin': 'At least one active Admin must remain.', 'changed-meanwhile': 'This person was changed by someone else meanwhile. Review and try again.',
     'invitation-not-accepted': 'This person has not signed in yet, so their invitation is still pending.', 'admin-only': 'Only Admins can manage users and roles.',
     'cross-origin': 'The request was blocked because it did not come from JARC Tech Ticketing System.', 'email-disabled': 'Email delivery is not turned on.', 'in-doubt': 'This message may already have gone out, so retrying could send it twice.', 'not-retryable': 'This message is no longer waiting for a retry. Refresh to see its status.', 'test-too-soon': 'A test message was just queued. Wait a minute before asking for another.', 'not-test-recipient': 'Your account is not on the test recipient list, so no test message was sent.', 'email-preference-off': 'Email is turned off in your Settings, so no test message was sent.', 'rate-limited': 'Too many changes in a short time. Wait a moment and try again.'
@@ -93,7 +93,7 @@
     usersButton.className = 'secondary';
     usersButton.id = 'manage-users';
     usersButton.textContent = 'Users';
-    usersButton.onclick = openUsers;
+    usersButton.onclick = () => { if (window.JarcUsersAdmin) window.JarcUsersAdmin.show('users'); };
     right.insertBefore(usersButton, avatar);
   }
   const signOut = document.createElement('form');
@@ -210,108 +210,8 @@
     return data;
   }
   const message = err => ERRORS[err.message] || 'The change could not be saved. Please try again.';
-
-  // What a role or access change means for the person, shown before it is applied.
-  function changeImpact(u, field, value) {
-    const open = u.openAssigned ? ` ${u.openAssigned} open request${u.openAssigned === 1 ? '' : 's'} assigned to them will need reassigning.` : '';
-    if (field === 'status') return value === 'disabled' ? `They are signed out at once and cannot sign in.${open}` : 'They can sign in again with their previous role.';
-    return { Admin: 'They will see every request, manage users and roles, assign work, and close requests.', Developer: 'They will see the work assigned to them and their own requests, and can deliver assigned work. They cannot assign work or manage users.', Requestor: `They will see only their own requests.${open}` }[value] || '';
-  }
-  const ACTIVITY = {
-    'user.updated': e => {
-      const c = e.changes || {}, p = e.previous || {};
-      return [c.role ? `role ${p.role || '?'} → ${c.role}` : '', c.status ? `access ${p.status || '?'} → ${c.status}` : ''].filter(Boolean).join(', ');
-    },
-    'user.invited': e => `invited as ${e.role || 'a member'}`,
-    'user.activated': () => 'first sign-in (invitation accepted)',
-    'user.auto-admitted': () => 'first sign-in (new Requestor)',
-    'admin.bootstrapped': () => 'made Admin by the owner setup command'
-  };
-  const timeOf = at => new Date(at).toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-
-  // Email delivery for Admins: what is queued, accepted by the provider, failed, or suppressed, with a retry for failures.
-  const EMAIL_REASONS = { 'account-unavailable': 'account disabled or unavailable', 'preference-off': 'turned off in their settings', 'not-test-recipient': 'not a test recipient', 'outside-company': 'address is outside the company', 'record-unavailable': 'request deleted', archived: 'request archived', 'no-access': 'no longer has access', 'no-longer-involved': 'no longer involved', 'no-longer-needed': 'step already done or changed', superseded: 'replaced by a newer message', expired: 'waited too long' };
-  const EMAIL_STATE = { enabled: 'On for everyone involved.', 'test-only': 'On for the test recipients only.', disabled: 'Off. Notifications are in-app only, and nothing is queued.' };
-  async function loadEmailDelivery() {
-    const host = document.querySelector('#email-delivery-body');
-    if (!host) return;
-    let data;
-    try { data = await api('GET', '/api/v1/work/email'); }
-    catch (err) { host.innerHTML = `<p class="read-only">${esc(message(err))}</p>`; return; }
-    const c = data.counts;
-    const rows = data.items.map(i => `<tr><td>${esc(i.record || 'Test')}<span class="ticket-id">${esc(i.event)}</span></td><td>${esc(i.recipient)}</td><td>${esc(i.status === 'sent' ? data.sentLabel : i.status[0].toUpperCase() + i.status.slice(1))}${i.reason ? `<span class="ticket-id">${esc(EMAIL_REASONS[i.reason] || i.reason)}</span>` : ''}${i.error ? `<span class="ticket-id">${esc(i.error)}</span>` : ''}</td><td>${esc(timeOf(i.sentAt || i.at))}${i.canRetry ? ` <button class="secondary" data-email-retry="${esc(i.id)}"${i.inDoubt ? ' data-email-force="1"' : ''}>${i.inDoubt ? 'Send again (may duplicate)' : 'Retry'}</button>` : ''}</td></tr>`).join('');
-    host.innerHTML = `<p><b>${esc(EMAIL_STATE[data.delivery] || '')}</b> Queued ${c.queued} · Sent ${c.sent} · Failed ${c.failed} · Suppressed ${c.suppressed}</p>
-      ${data.provider === 'power-automate' ? `<p id="email-flow-seen"${data.lastCollectedAt && Date.now() - new Date(data.lastCollectedAt) < data.stalledAfterMinutes * 60000 ? '' : ' class="banner"'}>${data.lastCollectedAt ? `The flow last collected at ${esc(timeOf(data.lastCollectedAt))}.` : 'The flow has not collected anything yet.'} It should collect every 2 minutes. Messages wait here for 48 hours if it stops.</p>` : ''}
-      <p class="read-only">"${esc(data.sentLabel)}" means the mail service took the message. It does not prove it reached the inbox. In-app notifications are not affected by any of this.</p>
-      ${data.delivery === 'disabled' ? '' : '<div class="actions"><button class="secondary" id="email-test">Send a test email to myself</button><button class="secondary" id="email-refresh">Refresh</button></div>'}
-      ${rows ? `<div class="table-wrap"><table class="users-table"><thead><tr><th>Request</th><th>To</th><th>Status</th><th>When</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="read-only">No email has been queued.</p>'}`;
-    const again = host.querySelector('#email-refresh');
-    if (again) again.onclick = loadEmailDelivery;
-    const test = host.querySelector('#email-test');
-    if (test) test.onclick = async () => { test.disabled = true; try { await api('POST', '/api/v1/work/email/test', {}); toast('Test email queued'); } catch (err) { toast(message(err)); } loadEmailDelivery(); };
-    host.querySelectorAll('[data-email-retry]').forEach(b => b.onclick = async () => { b.disabled = true; try { await api('POST', `/api/v1/work/email/${b.dataset.emailRetry}/retry`, b.dataset.emailForce ? { force: true } : {}); toast('Queued again'); } catch (err) { toast(message(err)); } loadEmailDelivery(); });
-  }
-
-  async function openUsers() {
-    open('<div class="tagline">ADMIN</div><h2>Users</h2><p>Loading…</p>');
-    let users, usage, activity = [];
-    try {
-      const data = await api('GET', '/api/v1/users');
-      users = data.users; usage = data.usage;
-      activity = (await api('GET', '/api/v1/users/activity').catch(() => ({ activity: [] }))).activity;
-    } catch (err) {
-      open(`<div class="tagline">ADMIN</div><h2>Users</h2><div class="banner">${esc(message(err))}</div><div class="actions"><button class="secondary" id="users-retry">Try again</button></div>`);
-      document.querySelector('#users-retry').onclick = openUsers;
-      return;
-    }
-    const rows = users.map(u => {
-      const self = u.id === me.id;
-      const role = self ? esc(u.role) : `<select data-user="${esc(u.id)}" data-field="role" aria-label="Role for ${esc(u.email)}">${ROLES.map(r => `<option ${r === u.role ? 'selected' : ''}>${r}</option>`).join('')}</select>`;
-      // Someone who never signed in can only be invited or revoked; the server keeps them "invited" until they sign in.
-      const enabledLabel = u.linked ? 'Active' : 'Invited (not signed in yet)';
-      const disabledLabel = u.linked ? 'Disabled' : 'Invitation revoked';
-      const access = self ? 'You'
-        : `<select data-user="${esc(u.id)}" data-field="status" aria-label="Access for ${esc(u.email)}"><option value="active" ${u.status !== 'disabled' ? 'selected' : ''}>${enabledLabel}</option><option value="disabled" ${u.status === 'disabled' ? 'selected' : ''}>${disabledLabel}</option></select>`;
-      return `<tr class="${self ? 'self' : ''}"><td><span class="ticket-name">${esc(u.displayName)}</span><span class="ticket-id">${esc(u.email)}</span>${u.openAssigned ? `<span class="ticket-id">${u.openAssigned} open assigned</span>` : ''}</td><td>${role}</td><td>${access}</td></tr>`;
-    }).join('');
-    const policy = me.accessPolicy === 'tenant-members'
-      ? '<b>A colleague must sign in once with their company Microsoft account before their account appears here.</b> They then start as a Requestor, and you can make them a Developer or an Admin below. Guests and other organizations are refused.'
-      : 'Only invited people can use JARC Tech Ticketing System. An invitation becomes active when that person first signs in with the same Microsoft work email.';
-    const used = usage ? Math.round(usage.bytes / usage.quotaBytes * 100) : 0;
-    const storage = usage ? `<p class="read-only${used >= 80 ? ' storage-warning' : ''}" id="attachment-usage">Attachment storage: ${esc(AttachmentRules.formatSize(usage.bytes))} of ${esc(AttachmentRules.formatSize(usage.quotaBytes))} (${usage.files} file${usage.files === 1 ? '' : 's'}).${used >= 80 ? ' Nearly full: new uploads will be refused at the limit.' : ''}</p>` : '';
-    const log = activity.length ? `<details class="activity-feed" id="account-activity"><summary>Recent account changes</summary>${activity.map(e => `<div class="notice">${esc(e.subject || 'An account')}: ${esc((ACTIVITY[e.type] || (() => e.type))(e))}<small>${esc(timeOf(e.at))}${e.actor ? ` · by ${esc(e.actor)}` : ''}</small></div>`).join('')}</details>` : '';
-    open(`<div class="tagline">ADMIN</div><h2>Users</h2><p>${policy} Roles are set here, never by the sign-in itself. Disabled people cannot sign in.</p><p class="read-only">Requestor: submits and tracks own requests and confirms completion. Developer: plans and delivers the work assigned to them, and sees their own requests. Admin: every request, users and roles, assignment (to a Developer or themselves), and final closure. At least one active Admin always remains, and nobody can change their own role or access. Changes apply at once and are recorded.</p>${storage}`
-      + `
-      <div class="table-wrap"><table class="users-table"><thead><tr><th>Person</th><th>Role</th><th>Access</th></tr></thead><tbody>${rows}</tbody></table></div>
-      <div id="user-confirm" class="banner" role="status" hidden></div>
-      ${log}
-      <details class="activity-feed" id="email-delivery"><summary>Email delivery</summary><div id="email-delivery-body"><p class="read-only">Loading…</p></div></details>
-      <h3>Invite someone before their first sign-in (optional)</h3><p class="read-only">Use this only to give someone a role from their very first sign-in. No email is sent: let them know, and they sign in with this same work email.</p><form id="invite-form"><div class="field-grid"><label class="full">Work email *<input name="email" type="email" required autocomplete="off"></label><label>Display name<input name="displayName" maxlength="120"></label><label>Role *<select name="role" required>${ROLES.map(r => `<option>${r}</option>`).join('')}</select></label></div><div class="actions"><button class="primary">Save invitation</button></div></form>`);
-    document.querySelector('#email-delivery').addEventListener('toggle', e => { if (e.target.open) loadEmailDelivery(); });
-    // A role or access change takes effect at once, so it is confirmed first.
-    document.querySelectorAll('[data-user]').forEach(select => select.onchange = () => {
-      const u = users.find(x => x.id === select.dataset.user), field = select.dataset.field, value = select.value;
-      const box = document.querySelector('#user-confirm');
-      const label = field === 'role' ? `make ${esc(u.displayName)} ${value === 'Admin' ? 'an' : 'a'} ${esc(value)}` : value === 'disabled' ? `turn off access for ${esc(u.displayName)}` : `restore access for ${esc(u.displayName)}`;
-      box.hidden = false;
-      box.innerHTML = `<p><b>Confirm: ${label}?</b> ${esc(changeImpact(u, field, value))}</p><div class="actions"><button class="primary" id="user-confirm-yes">Confirm change</button><button class="secondary" id="user-confirm-no">Cancel</button></div>`;
-      box.querySelector('#user-confirm-no').onclick = openUsers;
-      box.querySelector('#user-confirm-yes').onclick = async () => {
-        box.querySelector('#user-confirm-yes').disabled = true;
-        try { await api('PATCH', `/api/v1/users/${select.dataset.user}`, { [field]: value }); toast('User updated'); }
-        catch (err) { toast(message(err)); }
-        openUsers();
-      };
-      box.scrollIntoView({ block: 'center' });
-      box.querySelector('#user-confirm-yes').focus();
-    });
-    $('#invite-form').onsubmit = async e => {
-      e.preventDefault();
-      const f = Object.fromEntries(new FormData(e.target));
-      try { await api('POST', '/api/v1/users', f); toast(`Invitation saved for ${f.email}`); openUsers(); }
-      catch (err) { toast(message(err)); }
-    };
-  }
+  // Shared with users-admin.js (the Admin's Users pages), which loads next.
+  window.JarcAccount = Object.freeze({ me, api, message, inspecting });
 
   // A Requestor sees a short welcome after signing in, saying what their role allows and how to ask for more. It shows
   // once per browser session until they choose "Don't show this message again", which this browser keeps for their

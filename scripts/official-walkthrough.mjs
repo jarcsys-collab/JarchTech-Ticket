@@ -165,12 +165,16 @@ try {
   };
   const confirmUserChange = async (P, id, field, value) => {
     await P.do(`__w.click('#manage-users')`);
-    await waitFor(P, `!!document.querySelector('#invite-form')`);
+    await waitFor(P, `!!document.querySelector('#users-list select[data-user]')`);
     await P.w(`__w.set('select[data-user="${id}"][data-field="${field}"]',${JSON.stringify(value)});true`);
     await waitFor(P, `!!document.querySelector('#user-confirm-yes')`);
     await P.do(`__w.click('#user-confirm-yes')`);
+    await waitFor(P, `!!document.querySelector('#users-list select[data-user]') && !document.querySelector('#user-confirm-yes')`);
+    await P.do(`__w.click('#admin-back')`); // back to the requests
     await sleep(300);
   };
+  const usersPage = async (P, page) => { await P.w(`location.hash=${JSON.stringify(page)};true`); await waitFor(P, `location.hash==='#${page}' && !document.querySelector('#admin-page').hidden && !document.querySelector('#admin-page-body').textContent.startsWith('Loading')`); await sleep(200); };
+  const dayOf = (P, plus) => P.w(`(()=>{const d=new Date();d.setDate(d.getDate()+${plus});return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})()`);
 
   try {
     section = '1 first sign-in';
@@ -216,24 +220,86 @@ try {
 
     section = '2 Users screen';
     await ADMIN.do(`__w.click('#manage-users')`);
-    await waitFor(ADMIN, `!!document.querySelector('#invite-form')`);
-    const screen = await ADMIN.w(`__w.text()`);
+    await waitFor(ADMIN, `!!document.querySelector('#users-list select[data-user]')`);
+    const screen = await ADMIN.w(`__w.page()`);
+    check('Users opens as its own page in place of the request list, with Account changes and Invite people beside it', await ADMIN.w(`location.hash==='#users' && !document.querySelector('#admin-page').hidden && getComputedStyle(document.querySelector('#app')).display==='none' && document.querySelector('#overlay').hidden && document.querySelector('#tab-users').getAttribute('aria-current')==='page' && document.querySelector('#tab-account-changes').textContent==='Account changes' && document.querySelector('#tab-invite').textContent==='Invite people' && document.querySelector('#manage-users').getAttribute('aria-current')==='page'`));
     check('explains a colleague must sign in before their account appears', screen.includes('must sign in once with their company Microsoft account before their account appears here'));
-    check('an existing invitation capability remains, and says no email is sent', screen.includes('Invite someone before their first sign-in') && screen.includes('No email is sent'));
     check('shows attachment storage in use', screen.includes('Attachment storage:'));
     await ADMIN.shot('official-02-users.png');
     const devId = await idOf(2), reqId = await idOf(3), adminId = await idOf(1), otherId = await idOf(4);
     await ADMIN.w(`__w.set('select[data-user="${devId}"][data-field="role"]','Developer');true`);
-    check('a role change is confirmed first and explains its effect', await waitFor(ADMIN, `__w.text().includes('Confirm: make Dante Developer a Developer?') && __w.text().includes('cannot assign work or manage users')`));
+    check('a role change is confirmed first and explains its effect', await waitFor(ADMIN, `__w.page().includes('Confirm: make Dante Developer a Developer?') && __w.page().includes('cannot assign work or manage users')`));
     check('nothing has changed until it is confirmed', (await users.findOne({ email: 'staff2@jarc.example' })).role === 'Requestor');
     await ADMIN.do(`__w.click('#user-confirm-no')`);
-    await waitFor(ADMIN, `!!document.querySelector('#invite-form')`);
+    await waitFor(ADMIN, `!!document.querySelector('#users-list select[data-user]') && document.querySelector('#user-confirm').hidden`);
     check('cancel leaves the role as it was', (await users.findOne({ email: 'staff2@jarc.example' })).role === 'Requestor' && await ADMIN.w(`document.querySelector('select[data-user="${devId}"][data-field="role"]').value==='Requestor'`));
     await confirmUserChange(ADMIN, devId, 'role', 'Developer');
     check('an Admin makes another account a Developer', (await users.findOne({ email: 'staff2@jarc.example' })).role === 'Developer');
-    check('the change is in the account activity with who made it', await waitFor(ADMIN, `!!document.querySelector('#account-activity') && document.querySelector('#account-activity').textContent.includes('Dante Developer') && document.querySelector('#account-activity').textContent.includes('Requestor → Developer') && document.querySelector('#account-activity').textContent.includes('by Alma Admin')`));
-    check('the Admin cannot change their own role or access here', await ADMIN.w(`!document.querySelector('select[data-user="${adminId}"]')`));
-    await ADMIN.do(`close()`);
+    check('after a change, Back to requests returns to the request list', await ADMIN.w(`location.hash==='' && document.querySelector('#admin-page').hidden && getComputedStyle(document.querySelector('#app')).display!=='none' && !document.querySelector('#manage-users').hasAttribute('aria-current')`));
+    await usersPage(ADMIN, 'users');
+    check('the Admin cannot change their own role or access, or select themselves', await ADMIN.w(`!document.querySelector('select[data-user="${adminId}"]') && !document.querySelector('[data-pick="${adminId}"]') && document.querySelector('#users-list tbody').textContent.includes('Alma Admin (you)')`));
+    await ADMIN.w(`__w.set('#user-search','DANTE');true`);
+    check('search finds people by name or email, and says how many are shown', await ADMIN.w(`document.querySelectorAll('#users-list tbody tr').length===1 && document.querySelector('#users-list tbody').textContent.includes('staff2@jarc.example') && /^Showing 1 of \\d+ people\\.$/.test(document.querySelector('#user-count').textContent)`));
+    await ADMIN.w(`__w.set('#user-search','');__w.set('#user-role-filter','Admin');true`);
+    check('the role filter shows only that role', await ADMIN.w(`document.querySelectorAll('#users-list tbody tr').length===1 && document.querySelector('#users-list tbody').textContent.includes('Alma Admin')`));
+    await ADMIN.w(`__w.set('#user-role-filter','');__w.set('#user-sort','name-desc');true`);
+    check('sorting by name Z–A puts Rosa first', await ADMIN.w(`document.querySelector('#users-list tbody tr .ticket-name').textContent==='Rosa Requestor'`));
+    await ADMIN.w(`__w.set('#user-sort','name');true`);
+
+    section = '2 Account changes page';
+    await usersPage(ADMIN, 'account-changes');
+    await waitFor(ADMIN, `!!document.querySelector('#account-activity .notice')`);
+    check('the change is on the Account changes page, with who made it', await ADMIN.w(`(()=>{const t=document.querySelector('#account-activity').textContent;return t.includes('Dante Developer') && t.includes('Requestor → Developer') && t.includes('by Alma Admin')})()`));
+    await ADMIN.w(`__w.set('#activity-kind','role');true`);
+    check('filtering by what happened shows only role changes', await ADMIN.w(`(()=>{const n=[...document.querySelectorAll('#account-activity .notice')];return n.length>=1 && n.every(x=>x.textContent.includes('role '))})()`));
+    await ADMIN.w(`__w.set('#activity-kind','');__w.set('#activity-search','rosa');true`);
+    check('searching by name shows only that person\'s changes', await ADMIN.w(`(()=>{const n=[...document.querySelectorAll('#account-activity .notice')];return n.length>=1 && n.every(x=>x.textContent.includes('Rosa Requestor'))})()`));
+    await ADMIN.w(`__w.set('#activity-search','');__w.set('#activity-sort','oldest');true`);
+    check('oldest first starts with the first sign-in', await ADMIN.w(`document.querySelector('#account-activity .notice').textContent.includes('Alma Admin: first sign-in')`));
+    const today = await dayOf(ADMIN, 0), tomorrow = await dayOf(ADMIN, 1);
+    await ADMIN.w(`__w.set('#activity-from','${today}');__w.set('#activity-to','${today}');true`);
+    check('a date range of today keeps today\'s changes', await waitFor(ADMIN, `document.querySelectorAll('#account-activity .notice').length>0 && !document.querySelector('#activity-count').textContent.startsWith('Loading')`));
+    await ADMIN.w(`__w.set('#activity-from','${tomorrow}');true`);
+    check('a From date after the To date is explained', await waitFor(ADMIN, `document.querySelector('#activity-count').textContent.startsWith('The From date is after the To date')`));
+    await ADMIN.w(`__w.set('#activity-to','${tomorrow}');true`);
+    await ADMIN.w(`__w.set('#activity-from','');__w.set('#activity-to','');true`); await sleep(400); await ADMIN.shot('official-02b-account-changes.png');
+    await ADMIN.w(`__w.set('#activity-from','${tomorrow}');__w.set('#activity-to','${tomorrow}');true`); await sleep(300);
+    check('a range with no changes says so', await waitFor(ADMIN, `document.querySelector('#account-activity').textContent.includes('No account changes match these filters.')`));
+    await ADMIN.do(`__w.click('#activity-clear')`);
+    check('the history API refuses a bad range and anyone but an Admin', (await api(ADMIN, 'GET', '/api/v1/users/activity?from=not-a-date')).status === 400 && (await api(ADMIN, 'GET', '/api/v1/users/activity?limit=501')).status === 400 && (await api(REQ, 'GET', '/api/v1/users/activity')).status === 403);
+
+    section = '2 Invite people page';
+    await usersPage(ADMIN, 'invite');
+    check('Invite people is its own page; the button says Send invite and the page says no email goes out yet', await ADMIN.w(`document.querySelector('#invite-send').textContent==='Send invite' && __w.page().includes('No email goes out yet')`));
+    await ADMIN.w(`__w.set('.invite-row:nth-child(1) [name=email]','new1@jarc.example');__w.click('#invite-add');__w.set('.invite-row:nth-child(2) [name=email]','new2@jarc.example');__w.set('.invite-row:nth-child(2) [name=role]','Developer');__w.click('#invite-add');__w.set('.invite-row:nth-child(3) [name=email]','staff3@jarc.example');true`);
+    check('several people can be added, and the button counts them', await ADMIN.w(`document.querySelectorAll('.invite-row').length===3 && document.querySelector('#invite-send').textContent==='Send 3 invites'`));
+    await ADMIN.w(`__w.submit('#invite-form');true`);
+    await waitFor(ADMIN, `!!document.querySelector('#invite-result .banner') && document.querySelector('#invite-send').textContent!=='Sending…'`);
+    const newcomers = await users.find({ email: { $in: ['new1@jarc.example', 'new2@jarc.example'] } }).toArray();
+    check('the new people are invited at once, each with their role', newcomers.length === 2 && newcomers.every(u => u.status === 'invited') && newcomers.find(u => u.email === 'new2@jarc.example').role === 'Developer');
+    check('an address that already has an account stays in the list with the reason', await ADMIN.w(`document.querySelectorAll('.invite-row').length===1 && document.querySelector('.invite-row [name=email]').value==='staff3@jarc.example' && document.querySelector('.invite-error').textContent==='That email address already has an account or invitation.' && document.querySelector('#invite-result').textContent.includes('Invited 2 people')`));
+    await ADMIN.w(`__w.set('.invite-row [name=email]','');document.querySelector('#invite-paste').open=true;__w.set('#invite-paste-text','new3@jarc.example, new4@jarc.example');__w.click('#invite-paste-add');true`);
+    await ADMIN.shot('official-02c-invite.png');
+    check('a pasted list of addresses fills the rows', await ADMIN.w(`[...document.querySelectorAll('.invite-row [name=email]')].map(i=>i.value).join()==='new3@jarc.example,new4@jarc.example' && document.querySelector('#invite-send').textContent==='Send 2 invites'`));
+
+    section = '2 Users page: several at once';
+    await usersPage(ADMIN, 'users');
+    await ADMIN.w(`__w.set('#user-search','new');__w.set('#user-select-all',true);true`);
+    check('select all picks everyone shown, and the actions for several people appear', await ADMIN.w(`document.querySelectorAll('#users-list [data-pick]:checked').length===2 && !document.querySelector('#user-bulk').hidden && document.querySelector('#user-bulk').textContent.includes('2 people selected')`));
+    await ADMIN.w(`__w.set('#bulk-role','Developer');__w.click('#bulk-role-apply');true`);
+    check('a change for several is confirmed first, and says who already has it', await waitFor(ADMIN, `__w.page().includes('Confirm: make new1@jarc.example a Developer?') && __w.page().includes('1 selected person already has this role')`));
+    await ADMIN.do(`__w.click('#user-confirm-yes')`);
+    await waitFor(ADMIN, `!!document.querySelector('#users-list select[data-user]') && !document.querySelector('#user-confirm-yes')`);
+    check('the role change applies', (await users.findOne({ email: 'new1@jarc.example' })).role === 'Developer');
+    await ADMIN.w(`__w.set('#user-select-all',true);true`);
+    await ADMIN.do(`__w.click('#bulk-disable')`);
+    await ADMIN.shot('official-02d-users-selected.png');
+    check('turning off access for several is confirmed first', await waitFor(ADMIN, `__w.page().includes('Confirm: turn off access for 2 people?')`));
+    await ADMIN.do(`__w.click('#user-confirm-yes')`);
+    await waitFor(ADMIN, `!!document.querySelector('#user-result')`);
+    check('access is turned off for both, and the page reports it', (await users.countDocuments({ email: { $in: ['new1@jarc.example', 'new2@jarc.example'] }, status: 'disabled' })) === 2 && await ADMIN.w(`document.querySelector('#user-result').textContent.includes('Updated 2 people.') && document.querySelectorAll('#users-list [data-pick]:checked').length===0`));
+    await ADMIN.w(`__w.set('#user-search','');true`);
+    await ADMIN.do(`__w.click('#admin-back')`);
     await reload(DEV);
     check('the Developer now sees their role, with no Users screen or overview', await DEV.w(`JARC_SESSION.role==='Developer' && !document.querySelector('#manage-users') && !document.querySelector('.overview')`));
 
