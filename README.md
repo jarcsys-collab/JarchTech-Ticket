@@ -101,6 +101,8 @@ For the beta, the app registration's enterprise application must have **Assignme
 - Any role in the browser (query string, header, cookie, or devtools) is ignored by the server.
 - In signed-in mode the Demo role selector is hidden. The header shows the signed-in name, role, and **Sign out**; Admins also get a **Users** button for invitations, role changes, and disabling access.
 - Nobody can change their own role or access, and the last active Admin cannot be removed.
+- The sign-in page says only "Use your company Microsoft account to sign in." (invite-only adds that access is by invitation).
+- **Requestor welcome:** after signing in, a Requestor sees a pop-up: they are a regular user, and for other roles or permissions they submit a ticket and an Admin will contact them. It shows once per browser session until they tick **Don't show this message again**, which that browser keeps for their account. Developers and Admins don't see it, and it changes no access (`public/auth-client.js`).
 
 **Sessions:**
 - Stored server-side in MongoDB. Only a hash of each session token is stored.

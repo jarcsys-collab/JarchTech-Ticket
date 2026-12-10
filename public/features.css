@@ -222,3 +222,9 @@ html.sidebar-collapsed .sidebar-bottom{font-size:0;text-align:center;padding:15p
 .group-title small{margin-left:4px}
 #records [hidden],#pager[hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.group-toggle .chevron{transition:none}}
+/* Welcome pop-up for Requestors after sign-in (auth-client.js). Centered, above the drawer (z-index 10) and below toasts (20). */
+.welcome-backdrop{position:fixed;inset:0;z-index:15;display:grid;place-items:center;padding:20px;background:#0f191c73}
+.welcome-card{width:min(440px,100%);background:#fff;border-top:4px solid var(--teal);border-radius:14px;box-shadow:0 22px 60px #0f191c40;padding:22px 24px 18px}
+.welcome-card h2{margin:0 0 10px;font-size:19px;color:#202f35}.welcome-card p{margin:0 0 16px;line-height:1.55;color:#4b5d62}
+.welcome-hide{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#4b5d62;cursor:pointer}.welcome-hide input{margin:0;width:16px;height:16px;accent-color:var(--teal)}
+.welcome-actions{display:flex;justify-content:flex-end;margin-top:16px}.welcome-actions button{min-width:88px}

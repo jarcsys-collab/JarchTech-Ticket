@@ -312,4 +312,38 @@
       catch (err) { toast(message(err)); }
     };
   }
+
+  // A Requestor sees a short welcome after signing in, saying what their role allows and how to ask for more. It shows
+  // once per browser session until they choose "Don't show this message again", which this browser keeps for their
+  // account. It only informs: roles are changed by an Admin, on the server.
+  function welcome() {
+    if (me.role !== 'Requestor' || inspecting) return;
+    const hidden = `jarctech-welcome-off:${me.id}`, seen = `jarctech-welcome-seen:${me.id}`;
+    try {
+      if (localStorage.getItem(hidden) || sessionStorage.getItem(seen)) return;
+      sessionStorage.setItem(seen, '1');
+    } catch { return; }
+    const opener = document.activeElement;
+    const box = document.createElement('div');
+    box.className = 'welcome-backdrop';
+    box.innerHTML = `<div class="welcome-card" role="dialog" aria-modal="true" aria-labelledby="welcome-title" aria-describedby="welcome-text">
+      <h2 id="welcome-title">Welcome, ${esc(me.displayName.split(/\s+/)[0] || me.displayName)}</h2>
+      <p id="welcome-text">You are currently a regular user. If you need other roles or permissions, please submit a ticket. An admin will contact you as soon as possible.</p>
+      <label class="welcome-hide"><input type="checkbox" id="welcome-hide"> Don't show this message again</label>
+      <div class="welcome-actions"><button type="button" class="primary" id="welcome-ok">OK</button></div></div>`;
+    document.body.appendChild(box);
+    const card = box.querySelector('.welcome-card'), check = box.querySelector('#welcome-hide'), ok = box.querySelector('#welcome-ok');
+    const done = () => {
+      try { if (check.checked) localStorage.setItem(hidden, '1'); } catch { /* private browsing: it shows again next session */ }
+      box.remove();
+      if (opener && opener.isConnected && opener !== document.body && opener.focus) opener.focus();
+    };
+    ok.onclick = done;
+    card.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { e.preventDefault(); done(); }
+      else if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === ok ? check : ok).focus(); }
+    });
+    ok.focus();
+  }
+  welcome();
 })();

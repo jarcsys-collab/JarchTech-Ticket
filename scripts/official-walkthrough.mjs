@@ -134,7 +134,9 @@ try {
   }
   const ADMIN = await person(), DEV = await person(), REQ = await person(), OTHER = await person();
   const waitFor = async (P, js, ms = 8000) => { for (let t = 0; t < ms; t += 100) { if (await P.w(js).catch(() => false)) return true; await sleep(100); } return false; };
-  const signIn = async (P, n, name) => { await P.nav(`${origin}/auth/signin`); entra.signInNext(account(n, name)); await P.loads(() => P.w(`document.querySelector('a.primary').click();true`)); await P.settle(); await waitFor(P, `!!window.JARC_SERVER && JARC_SERVER.ready && !document.querySelector('#records[aria-busy]')`); };
+  // A new account is a Requestor, so it sees the welcome pop-up; it is closed here unless a check needs it open.
+  const signIn = async (P, n, name, { keepWelcome = false } = {}) => { await P.nav(`${origin}/auth/signin`); entra.signInNext(account(n, name)); await P.loads(() => P.w(`document.querySelector('a.primary').click();true`)); await P.settle(); await waitFor(P, `!!window.JARC_SERVER && JARC_SERVER.ready && !document.querySelector('#records[aria-busy]')`); P.welcomed = await P.w(`document.querySelector('#welcome-title')?.textContent || ''`); if (!keepWelcome) await P.w(`document.querySelector('#welcome-ok')?.click();true`); };
+  const welcomeShown = P => P.w(`!!document.querySelector('.welcome-card')`);
   const reload = async P => { await P.nav(origin + '/'); await P.settle(); await waitFor(P, `!!window.JARC_SERVER && JARC_SERVER.ready && !document.querySelector('#records[aria-busy]')`); await sleep(200); };
   const api = (P, method, url, body) => P.w(`fetch(${JSON.stringify(url)},{method:${JSON.stringify(method)},headers:{'Content-Type':'application/json'},body:${body ? JSON.stringify(JSON.stringify(body)) : 'undefined'}}).then(async r=>({status:r.status,json:await r.json().catch(()=>null)}))`);
   const users = db.collection('users'), tickets = db.collection('tickets');
@@ -174,12 +176,23 @@ try {
     section = '1 first sign-in';
     await signIn(ADMIN, 1, 'Alma Admin');
     await signIn(DEV, 2, 'Dante Developer');
-    await signIn(REQ, 3, 'Rosa Requestor');
+    await signIn(REQ, 3, 'Rosa Requestor', { keepWelcome: true });
     await signIn(OTHER, 4, 'Omar Other');
     check('a new account starts as Requestor', await REQ.w(`JARC_SESSION.role==='Requestor' && document.querySelector('.signed-in-as').textContent==='Rosa Requestor · Requestor'`));
     check('a Requestor has no Users screen', await REQ.w(`!document.querySelector('#manage-users')`) && (await api(REQ, 'GET', '/api/v1/users')).status === 403);
+    check('after signing in, a Requestor sees the welcome pop-up with the OK button focused', REQ.welcomed === 'Welcome, Rosa' && await REQ.w(`document.querySelector('#welcome-text').textContent==='You are currently a regular user. If you need other roles or permissions, please submit a ticket. An admin will contact you as soon as possible.' && document.querySelector('.welcome-hide').textContent.trim()==="Don't show this message again" && document.activeElement.id==='welcome-ok'`));
+    await REQ.w(`document.querySelector('#welcome-ok').click();true`);
+    check('OK closes it', !(await welcomeShown(REQ)));
+    await reload(REQ);
+    check('it shows once per browser session, not on every page load', !(await welcomeShown(REQ)));
+    await REQ.w(`sessionStorage.removeItem('jarctech-welcome-seen:'+JARC_SESSION.id);true`); await reload(REQ);
+    check('in a new session it shows again', await welcomeShown(REQ));
+    await REQ.w(`document.querySelector('#welcome-hide').click();document.querySelector('#welcome-ok').click();true`);
+    await REQ.w(`sessionStorage.removeItem('jarctech-welcome-seen:'+JARC_SESSION.id);true`); await reload(REQ);
+    check("after \"Don't show this message again\" it stays hidden in this browser, in later sessions too", !(await welcomeShown(REQ)) && await REQ.w(`localStorage.getItem('jarctech-welcome-off:'+JARC_SESSION.id)==='1'`));
     await users.updateOne({ email: 'staff1@jarc.example' }, { $set: { role: 'Admin' } }); // the owner's account is Admin, as admin:bootstrap made it
-    await reload(ADMIN);
+    await ADMIN.w(`sessionStorage.clear();true`); await reload(ADMIN);
+    check('an Admin does not get the Requestor welcome', ADMIN.welcomed === 'Welcome, Alma' && !(await welcomeShown(ADMIN)));
 
     section = 'official screens';
     const FORBIDDEN = /beta|simulat|prototype|sample|demo\b|inspection|preview view|saved locally|miguel santos|alex admin/i;
