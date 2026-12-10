@@ -37,8 +37,8 @@ const DENIED = {
 };
 
 const SIGN_IN_MESSAGE = {
-  'invite-only': 'Use your company Microsoft account. Access is by invitation from a JARC Tech Ticketing System administrator.',
-  'tenant-members': 'Use your company Microsoft account. Company members can sign in; a new account starts as a Requestor, and an Admin can assign other roles.'
+  'invite-only': 'Use your company Microsoft account to sign in. Access is by invitation from an administrator.',
+  'tenant-members': 'Use your company Microsoft account to sign in.'
 };
 
 const pages = {

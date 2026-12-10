@@ -62,9 +62,10 @@ const adminActor = async () => {
   return users().findOne({ email: 'beta-admin@jarcgroup.example' });
 };
 
-test('the sign-in page explains who can sign in', async () => {
+test('the sign-in page asks for the company Microsoft account, in one short line', async () => {
   const page = await call('/auth/signin');
-  assert.match(page.text, /Company members can sign in; a new account starts as a Requestor/);
+  assert.match(page.text, /Use your company Microsoft account to sign in\.<\/p>/);
+  assert.doesNotMatch(page.text, /Company members can sign in|invitation/);
 });
 
 test('a member of the configured tenant is admitted without an invitation, as Requestor, once', async () => {

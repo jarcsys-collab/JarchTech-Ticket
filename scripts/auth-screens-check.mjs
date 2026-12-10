@@ -191,7 +191,7 @@ try {
     const signInAs = async claims => { entra.signInNext(claims); await clickAndLoad('a.primary'); };
     const signOutBeta = async () => { const l = event('Page.loadEventFired'); await js(`document.querySelector('#sign-out').click(); true`); await l; await sleep(300); await nav(`${beta.origin}/auth/signin`); };
     await nav(`${beta.origin}/`);
-    check('beta: sign-in page explains that company members can sign in as Requestors', await here() === '/auth/signin' && await js(`document.body.textContent.includes('Company members can sign in; a new account starts as a Requestor')`));
+    check('beta: sign-in page asks for the company Microsoft account in one short line', await here() === '/auth/signin' && await js(`document.body.textContent.includes('Use your company Microsoft account to sign in.') && !document.body.textContent.includes('Company members can sign in')`));
     await shot('11-beta-sign-in.png');
 
     await signInAs(account(32, 'Mia Member', 'mia@jarc.example'));
