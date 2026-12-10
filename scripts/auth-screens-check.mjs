@@ -175,7 +175,7 @@ try {
     await clickAndLoad('a.primary');
     check('invited Admin lands in the app with the Users button', await here() === '/' && await js(`!!document.querySelector('#manage-users') && document.querySelector('.signed-in-as').textContent==='Olivia Owner · Admin'`));
     await js(`document.querySelector('#manage-users').click(); true`); await sleep(600);
-    check('Users screen lists people with their access', await js(`document.querySelector('.users-table').textContent.includes('rita@jarc.example') && document.querySelector('.users-table').textContent.includes('You')`));
+    check('Users screen lists users with their access', await js(`document.querySelector('.users-table').textContent.includes('rita@jarc.example') && document.querySelector('.users-table').textContent.includes('You')`));
     await js(`location.hash='invite'; true`); await sleep(400);
     await js(`{const f=document.querySelector('#invite-form');f.querySelector('[name=email]').value='dev@jarc.example';f.querySelector('[name=displayName]').value='Dana Developer';f.querySelector('[name=role]').value='Developer';f.requestSubmit()} true`); await sleep(800);
     await js(`location.hash='users'; true`); await sleep(600);

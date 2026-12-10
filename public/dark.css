@@ -225,4 +225,4 @@ html[data-theme=dark] .admin-tabs{border-color:var(--d-line)}html[data-theme=dar
 html[data-theme=dark] #manage-users[aria-current=page]{background:var(--d-teal-soft);border-color:var(--d-teal-line);color:var(--d-accent)}
 html[data-theme=dark] .date-filter{color:var(--d-muted)}html[data-theme=dark] .date-filter input{background:var(--d-input);border-color:var(--d-line);color:var(--d-text)}
 html[data-theme=dark] .users-table tr.picked td{background:var(--d-hover)}html[data-theme=dark] .bulk-bar{background:var(--d-teal-soft);border-color:var(--d-teal-line);color:var(--d-text)}
-html[data-theme=dark] .invite-row{border-color:var(--d-line-soft)}html[data-theme=dark] .invite-error{color:var(--d-red-text)}html[data-theme=dark] .invite-paste summary{color:var(--d-text)}html[data-theme=dark] .success-note{color:#a6e3e3}
+html[data-theme=dark] .invite-row{border-color:var(--d-line-soft)}html[data-theme=dark] .invite-error{color:var(--d-red-text)}html[data-theme=dark] .success-note{color:#a6e3e3}

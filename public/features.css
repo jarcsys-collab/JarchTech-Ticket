@@ -228,7 +228,7 @@ html.sidebar-collapsed .sidebar-bottom{font-size:0;text-align:center;padding:15p
 .welcome-card h2{margin:0 0 10px;font-size:19px;color:#202f35}.welcome-card p{margin:0 0 16px;line-height:1.55;color:#4b5d62}
 .welcome-hide{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#4b5d62;cursor:pointer}.welcome-hide input{margin:0;width:16px;height:16px;accent-color:var(--teal)}
 .welcome-actions{display:flex;justify-content:flex-end;margin-top:16px}.welcome-actions button{min-width:88px}
-/* Users pages for Admins (users-admin.js): Users, Account changes, Invite people. They replace the request list in the main area. */
+/* Users pages for Admins (users-admin.js): Users, Account changes, Invite users. They replace the request list in the main area. */
 html.admin-page-open main>.heading,html.admin-page-open #app{display:none}
 .admin-page{padding:6px 0 30px}.admin-page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px}.admin-page-head h1{margin:6px 0 4px;font-size:26px}.admin-page-head h1:focus{outline:none}.admin-page-head p{margin:0;color:var(--muted)}
 .admin-tabs{display:flex;gap:4px;border-bottom:1px solid #e3ebeb;margin-bottom:18px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.admin-tabs a{padding:10px 14px;color:#5b6e72;text-decoration:none;font-weight:600;font-size:13px;border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap}.admin-tabs a:hover{color:#007f86}.admin-tabs a[aria-current=page]{color:#007f86;border-bottom-color:var(--teal)}
@@ -238,5 +238,5 @@ html.admin-page-open main>.heading,html.admin-page-open #app{display:none}
 .bulk-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 14px;margin:0 0 10px;border:1px solid #bfe3e3;background:#f2fbfb;border-radius:10px;font-size:12px}.bulk-bar label{display:inline-flex;align-items:center;gap:6px;margin:0;white-space:nowrap}.bulk-bar select{margin:0;padding:6px 8px;font-size:12px}
 .activity-list .notice{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px}.activity-list .notice small{color:var(--muted)}
 .invite-row{display:grid;grid-template-columns:minmax(180px,2fr) minmax(140px,1.5fr) minmax(120px,1fr) auto;gap:10px;align-items:end;padding:12px 0;border-bottom:1px solid #eef3f3}.invite-row label{margin:0}.invite-row .invite-remove{margin-bottom:12px}.invite-error{grid-column:1/-1;margin:0;color:#b4443a;font-size:12px}.invite-row.has-error input[name=email]{border-color:#d9685d}
-.invite-more{margin:12px 0}.invite-paste{margin:6px 0 10px;font-size:12px}.invite-paste summary{cursor:pointer;font-weight:600;color:#526b71}.success-note{color:#20595c}
+.invite-more{margin:12px 0}.success-note{color:#20595c}
 @media(max-width:720px){.admin-page-head{flex-direction:column}.invite-row{grid-template-columns:1fr}.invite-row .invite-remove{margin:0;justify-self:start}}

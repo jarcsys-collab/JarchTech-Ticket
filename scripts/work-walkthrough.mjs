@@ -154,7 +154,7 @@ try {
     await P1.w(`__w.click('#tab-invite');true`);
     await waitFor(P1, `!!document.querySelector('#invite-form [name=email]')`);
     await P1.do(`__w.set('#invite-form [name=email]','member3@jarc.example');__w.set('#invite-form [name=role]','Developer');__w.submit('#invite-form')`);
-    check('an Admin invites a Developer from the Invite people page', await waitFor(P1, `document.querySelector('#invite-result').textContent.includes('member3@jarc.example (Developer)')`) && (await users.findOne({ email: 'member3@jarc.example' })).role === 'Developer');
+    check('an Admin invites a Developer from the Invite users page', await waitFor(P1, `document.querySelector('#invite-result').textContent.includes('member3@jarc.example (Developer)')`) && (await users.findOne({ email: 'member3@jarc.example' })).role === 'Developer');
     await P1.w(`__w.click('#admin-back');true`);
 
     section = 'ownership';
